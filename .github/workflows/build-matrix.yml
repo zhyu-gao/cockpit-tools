@@ -113,9 +113,15 @@ jobs:
       - name: 🔤 Normalize repository line endings
         shell: pwsh
         run: |
-          git config --local core.autocrlf false
-          git config --local core.eol lf
-          git restore --source=HEAD --worktree -- .
+          $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+          foreach ($path in @(
+            ".github/workflows/release.yml",
+            ".github/workflows/build-matrix.yml",
+            ".github/actions/host-build-cache/action.yml"
+          )) {
+            $text = [System.IO.File]::ReadAllText($path)
+            [System.IO.File]::WriteAllText($path, $text.Replace("`r`n", "`n"), $utf8NoBom)
+          }
 
       - name: ⚙️ Node.js setup
         uses: actions/setup-node@v4
