@@ -27,23 +27,27 @@ function shellScripts(job) {
     .map((match) => match[1].replace(/^          /gm, "").replace(/\r/g, ""));
 }
 
-test("first publication is independent of slower builds and finalization waits for Windows x64", () => {
+test("package release waits for the Windows x64 build before publishing", () => {
   const prepare = jobBody("prepare-release", "publish-first");
   const first = jobBody("publish-first", "prepare-macos");
   const finalize = jobBody("finalize-legacy-latest", "publish-release");
+  const publish = jobBody("publish-release", "update-homebrew-cask");
   assert.match(prepare, /gh release create "\$\{TAG\}" --draft/);
   assert.match(prepare, /staged_release\.cjs prepare/);
   assert.match(prepare, /previous-updaters\//);
-  assert.match(first, /needs: prepare-release/);
+  assert.match(first, /if: \$\{\{ false \}\}/);
   assert.match(first, /staged_release\.cjs publish/);
-  assert.doesNotMatch(first, /needs:.*build-/);
-  for (const name of ["publish-first", "build-windows"]) {
+  assert.match(finalize, /      - prepare-release/);
+  assert.match(finalize, /      - build-windows/);
+  assert.doesNotMatch(finalize, /      - publish-first/);
+  assert.match(finalize, /SHA256SUMS\.txt/);
+  assert.match(publish, /gh release edit "\$\{TAG\}" --draft=false/);
+  for (const name of ["build-windows"]) {
     assert.ok(finalize.includes("      - " + name));
   }
   for (const name of ["build-macos-aarch64", "build-macos-x86_64", "build-macos-universal", "build-linux", "build-linux-cli"]) {
     assert.doesNotMatch(finalize, new RegExp(`      - ${name}`));
   }
-  assert.doesNotMatch(workflow, /--draft=false/);
 });
 
 test("the formal release workflow publishes Windows x64 only", () => {
@@ -52,6 +56,9 @@ test("the formal release workflow publishes Windows x64 only", () => {
   const publish = jobBody("publish-release", "update-homebrew-cask");
 
   assert.match(windows, /arch: x64[\s\S]*bundles: msi,nsis/);
+  assert.match(windows, /tauri\.ci\.conf\.json/);
+  assert.doesNotMatch(windows, /TAURI_SIGNING_PRIVATE_KEY/);
+  assert.match(windows, /Build and upload Windows updater manifests[\s\S]*if: \$\{\{ false \}\}/);
   assert.doesNotMatch(windows, /arch: arm64|windows-11-arm/);
   const nextJobs = {
     "prepare-macos": "prepare-frontend",
@@ -67,17 +74,18 @@ test("the formal release workflow publishes Windows x64 only", () => {
     const body = jobBody(job, nextJobs[job]);
     assert.match(body, /if: \$\{\{ false \}\}/);
   }
-  assert.match(finalize, /--windows-only/);
-  assert.match(publish, /--targets "windows-x86_64-msi,windows-x86_64-nsis"/);
+  assert.match(finalize, /SHA256SUMS\.txt/);
+  assert.match(publish, /_x64_en-US\.msi/);
+  assert.match(publish, /_x64-setup\.exe/);
   assert.doesNotMatch(publish, /darwin|linux|windows-aarch64/);
 });
 
-test("public updater verification and Homebrew run only after publication", () => {
+test("Windows package publication and Homebrew remain ordered", () => {
   const publish = jobBody("publish-release", "update-homebrew-cask");
   const homebrew = jobBody("update-homebrew-cask");
 
-  assert.match(publish, /Verify complete published updater state/);
-  assert.match(publish, /verify_published_updater_manifests\.cjs/);
+  assert.match(publish, /Publish Windows package release/);
+  assert.match(publish, /gh release edit/);
   assert.match(homebrew, /needs:[\s\S]*publish-release/);
 });
 
@@ -166,25 +174,19 @@ test("trusted main CI uses the Windows x64 cache target", () => {
   assert.doesNotMatch(workflow, /Library\/Caches\/tauri|uses: swatinem\/rust-cache/);
 });
 
-test("finalizes the Windows x64 release from one download and stops if a signature is missing", {
+test("finalizes Windows x64 packages and checksums from one download", {
   skip: process.platform === "win32",
 }, (context) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "cockpit-release-finalize-"));
   context.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const fixtures = path.join(directory, "draft");
-  const metadata = path.join(directory, "release-metadata");
   fs.mkdirSync(fixtures);
-  fs.mkdirSync(metadata);
-  fs.writeFileSync(path.join(metadata, "release-notes.md"), "Release notes");
-  fs.writeFileSync(path.join(metadata, "published-at.txt"), "2026-11-18T02:00:00Z");
   const installers = [
     "Cockpit.Tools_1.2.3_x64_en-US.msi", "Cockpit.Tools_1.2.3_x64-setup.exe",
   ];
   for (const installer of installers) {
     fs.writeFileSync(path.join(fixtures, installer), "installer");
-    fs.writeFileSync(path.join(fixtures, installer + ".sig"), "test-signature");
   }
-  fs.writeFileSync(path.join(fixtures, "latest.json"), "stale draft manifest");
   fs.writeFileSync(path.join(fixtures, "SHA256SUMS.txt"), "stale checksum");
 
   const scripts = shellScripts(jobBody("finalize-legacy-latest", "publish-release"));
@@ -201,30 +203,22 @@ test("finalizes the Windows x64 release from one download and stops if a signatu
   assert.ifError(good.error);
   assert.equal(good.status, 0, good.stderr);
   assert.equal(good.stdout.match(/^DOWNLOAD$/gm)?.length, 1);
-  assert.match(good.stdout, /UPLOAD .* v1\.2\.3 latest\.json SHA256SUMS\.txt/);
-  const latest = fs.readFileSync(path.join(directory, "latest.json"));
-  const checksum = crypto.createHash("sha256").update(latest).digest("hex");
+  assert.match(good.stdout, /UPLOAD .* v1\.2\.3 SHA256SUMS\.txt/);
   const lines = fs.readFileSync(path.join(directory, "SHA256SUMS.txt"), "utf8").trim().split("\n");
-  assert.ok(lines.includes(checksum + "  latest.json"));
-  assert.equal(lines.length, installers.length * 2 + 1);
-
-  fs.rmSync(path.join(directory, "release-assets"), { recursive: true });
-  fs.rmSync(path.join(fixtures, "Cockpit.Tools_1.2.3_x64_en-US.msi.sig"));
-  const missing = run();
-  assert.ifError(missing.error);
-  assert.notEqual(missing.status, 0);
-  assert.match(missing.stderr, /Missing signature file/);
-  assert.doesNotMatch(missing.stdout, /UPLOAD/);
+  for (const installer of installers) {
+    assert.ok(lines.includes(
+      crypto.createHash("sha256").update("installer").digest("hex") + "  " + installer,
+    ));
+  }
+  assert.equal(lines.length, installers.length);
 });
 
-test("retrying the final public check verifies Windows x64 updater targets without republishing", () => {
+test("retrying the final package publication republishes only Windows assets", () => {
   const scripts = shellScripts(jobBody("publish-release", "update-homebrew-cask"));
   assert.equal(scripts.length, 1);
-  assert.match(scripts[0], /verify_published_updater_manifests\.cjs/);
-  assert.match(scripts[0], /--legacy/);
-  assert.doesNotMatch(scripts[0], /gh release edit/);
-  for (const target of ["windows-x86_64-msi", "windows-x86_64-nsis"]) {
-    assert.ok(scripts[0].includes(target));
+  assert.match(scripts[0], /gh release edit/);
+  for (const asset of ["_x64_en-US\\.msi", "_x64-setup\\.exe", "_x64-portable\\.zip", "SHA256SUMS\\.txt"]) {
+    assert.match(scripts[0], new RegExp(asset));
   }
   assert.doesNotMatch(scripts[0], /darwin|linux|windows-aarch64/);
 });

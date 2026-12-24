@@ -182,8 +182,8 @@ jobs:
             previous-updaters/
 
   publish-first:
+    if: ${{ false }}
     name: Publish the first verified desktop update
-    if: needs.prepare-release.outputs.publish == 'true'
     needs: prepare-release
     runs-on: ubuntu-latest
     timeout-minutes: 130
@@ -311,13 +311,9 @@ jobs:
 
       - name: 🏗️ Build Windows app
         shell: bash
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          node scripts/tauri.cjs build --ci --target "${WINDOWS_TARGET}" --bundles "${WINDOWS_BUNDLES}" --config src-tauri/tauri.prebuilt-frontend.conf.json
+          node scripts/tauri.cjs build --ci --target "${WINDOWS_TARGET}" --bundles "${WINDOWS_BUNDLES}" --config src-tauri/tauri.ci.conf.json
 
       - name: Check Windows runtime imports
         shell: pwsh
@@ -370,6 +366,7 @@ jobs:
           echo "Uploaded ${#ASSETS[@]} Windows assets"
 
       - name: 📤 Build and upload Windows updater manifests
+        if: ${{ false }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_PUBLISH: ${{ needs.prepare-release.outputs.publish }}
@@ -396,9 +393,7 @@ jobs:
           name: release-windows-${{ matrix.arch }}
           retention-days: 7
           if-no-files-found: error
-          path: |
-            release-assets
-            target-manifests
+          path: release-assets
 
       - name: 🧾 Publish Windows package summary
         if: always()
@@ -1206,11 +1201,9 @@ jobs:
           if-no-files-found: error
 
   finalize-legacy-latest:
-    name: 🏁 Finalize Updater Manifest and Checksums
+    name: 🧾 Finalize Windows packages and checksums
     if: needs.prepare-release.outputs.publish == 'true'
-    # The release publishes Windows x64 only.
     needs:
-      - publish-first
       - prepare-release
       - build-windows
     runs-on: ubuntu-latest
@@ -1228,12 +1221,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: 📥 Download release metadata
-        uses: actions/download-artifact@v4
-        with:
-          name: release-metadata
-          path: release-metadata
 
       - name: 📥 Download all release assets
         env:
@@ -1257,35 +1244,10 @@ jobs:
             exit 1
           fi
 
-      - name: 🏗️ Build complete legacy latest.json
-        shell: bash
-        run: |
-          set -euo pipefail
-          node scripts/release/build_merged_latest_json.cjs \
-            --version "${VERSION}" \
-            --repo "${GITHUB_REPOSITORY}" \
-            --assets-dir "release-assets" \
-            --notes-file "release-metadata/release-notes.md" \
-            --published-at "$(cat release-metadata/published-at.txt)" \
-            --windows-only \
-            --output "latest.json"
-
-      - name: 🔍 Validate complete legacy latest.json
-        shell: bash
-        run: |
-          set -euo pipefail
-          jq -e '
-            .platforms["windows-x86_64"] and
-            .platforms["windows-x86_64-msi"] and
-            .platforms["windows-x86_64-nsis"]
-          ' latest.json > /dev/null
-          jq -r '.platforms | keys[]' latest.json
-
       - name: ⚙️ Generate SHA256SUMS.txt from release assets
         shell: bash
         run: |
           set -euo pipefail
-          cp latest.json release-assets/latest.json
           cd release-assets
           rm -f SHA256SUMS.txt
           find . -type f -print0 \
@@ -1299,16 +1261,16 @@ jobs:
           test -s SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: 📤 Upload complete legacy latest.json and SHA256SUMS.txt
+      - name: 📤 Upload SHA256SUMS.txt
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
-          node scripts/release/upload_release_assets.cjs "v${VERSION}" latest.json SHA256SUMS.txt
+          node scripts/release/upload_release_assets.cjs "v${VERSION}" SHA256SUMS.txt
 
   publish-release:
-    name: Verify complete public release
+    name: Publish Windows package release
     if: needs.prepare-release.outputs.publish == 'true'
     needs:
       - prepare-release
@@ -1323,20 +1285,18 @@ jobs:
       - name: 📥 Checkout repository
         uses: actions/checkout@v4
 
-      - name: ⚙️ Node.js setup
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: 🔍 Verify complete published updater state
+      - name: 🚀 Publish Windows package release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
-          node scripts/release/verify_published_updater_manifests.cjs \
-            --version "${VERSION}" \
-            --repo "${GITHUB_REPOSITORY}" \
-            --targets "windows-x86_64-msi,windows-x86_64-nsis" \
-            --legacy
+          TAG="v${VERSION}"
+          gh release edit "${TAG}" --draft=false --prerelease=false --latest
+          ASSETS="$(gh release view "${TAG}" --json assets --jq '.assets[].name')"
+          for suffix in "_x64_en-US.msi" "_x64-setup.exe" "_x64-portable.zip" "SHA256SUMS.txt"; do
+            printf '%s\n' "${ASSETS}" | grep -F -- "${suffix}" > /dev/null
+          done
 
   cleanup-macos:
     if: ${{ false }}
@@ -1487,24 +1447,14 @@ jobs:
           path: validation-workspace
           merge-multiple: true
 
-      - name: 🏗️ Build and validate complete updater manifest
+      - name: 🔍 Validate Windows x64 release packages
         shell: bash
         run: |
           set -euo pipefail
-          node scripts/release/build_merged_latest_json.cjs \
-            --version "${VERSION}" \
-            --repo "${GITHUB_REPOSITORY}" \
-            --assets-dir "validation-workspace/release-assets" \
-            --notes-file "validation-workspace/release-notes.md" \
-            --published-at "$(cat validation-workspace/published-at.txt)" \
-            --windows-only \
-            --output "latest.json"
-
-          jq -e '
-            .platforms["windows-x86_64"] and
-            .platforms["windows-x86_64-msi"] and
-            .platforms["windows-x86_64-nsis"]
-          ' latest.json > /dev/null
+          assets_dir="validation-workspace/release-assets"
+          test -n "$(find "${assets_dir}" -type f -iname '*_x64_en-US.msi' -print -quit)"
+          test -n "$(find "${assets_dir}" -type f -iname '*_x64-setup.exe' -print -quit)"
+          test -n "$(find "${assets_dir}" -type f -iname '*_x64-portable.zip' -print -quit)"
 
       - name: 🔗 Generate validation checksums
         shell: bash
@@ -1530,8 +1480,6 @@ jobs:
           if-no-files-found: error
           path: |
             validation-workspace/release-assets
-            validation-workspace/target-manifests
-            latest.json
             SHA256SUMS.txt
 
       - name: 🧾 Publish release validation summary
@@ -1541,17 +1489,13 @@ jobs:
           JOB_STATUS: ${{ job.status }}
         run: |
           asset_count="$(find validation-workspace/release-assets -type f 2>/dev/null | wc -l | tr -d ' ')"
-          manifest_count="$(find validation-workspace/target-manifests -type f -name '*.json' 2>/dev/null | wc -l | tr -d ' ')"
           checksum_count="$(wc -l < SHA256SUMS.txt 2>/dev/null || printf '0')"
-          platform_count="$(jq '.platforms | length' latest.json 2>/dev/null || printf '0')"
           {
-            echo "### 🧪 Complete release validation"
+            echo "### 🧪 Windows x64 release validation"
             echo
             echo "| Check | Result |"
             echo "| --- | --- |"
             echo "| Packaged assets | ${asset_count} |"
-            echo "| Target updater manifests | ${manifest_count} |"
-            echo "| Legacy updater platforms | ${platform_count} |"
             echo "| SHA-256 entries | ${checksum_count} |"
             if [ "$JOB_STATUS" = "success" ]; then
               echo "| Validation bundle | ✅ Uploaded |"
