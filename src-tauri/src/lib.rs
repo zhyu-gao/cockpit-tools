@@ -341,9 +341,9 @@ pub fn run() {
     // rustls 同时启用了 ring 与 aws-lc-rs feature，未显式指定默认 CryptoProvider 时
     // ClientConfig::builder()（tokio-tungstenite wss、代理 TLS 等）会直接 panic。
     // 在启动早期统一安装 ring 作为进程级默认实现；若已有组件安装则忽略错误。
-    let _ = rustls::crypto::CryptoProvider::install_default(std::sync::Arc::new(
+    let _ = rustls::crypto::CryptoProvider::install_default(
         rustls::crypto::ring::default_provider(),
-    ));
+    );
     raise_process_file_descriptor_limit();
     // 启动时先加载一次配置，确保进程级代理环境与用户设置同步。
     let _ = modules::config::get_user_config();
