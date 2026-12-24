@@ -113,7 +113,8 @@ jobs:
       - name: 🔤 Normalize repository line endings
         shell: pwsh
         run: |
-          git config --global core.autocrlf false
+          git config --local core.autocrlf false
+          git config --local core.eol lf
           git restore --source=HEAD --worktree -- .
 
       - name: ⚙️ Node.js setup
