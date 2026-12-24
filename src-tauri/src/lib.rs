@@ -568,6 +568,9 @@ pub fn run() {
             tauri::async_runtime::spawn(async {
                 modules::websocket::start_server().await;
             });
+            tauri::async_runtime::spawn(async {
+                modules::codex_remote_control::restore().await;
+            });
 
             // 启动网页查询服务（网络服务配置中的独立模块）
             tauri::async_runtime::spawn(async {
@@ -2083,6 +2086,10 @@ pub fn run() {
             // Codex Instance Commands
             commands::codex_instance::codex_get_instance_defaults,
             commands::codex_instance::codex_list_instances,
+            commands::codex_remote_control::codex_remote_control_get_state,
+            commands::codex_remote_control::codex_remote_control_save_config,
+            commands::codex_remote_control::codex_remote_control_set_enabled,
+            commands::codex_remote_control::codex_remote_control_reset_pairing,
             commands::codex_instance::maintenance::codex_config_maintenance_status,
             commands::codex_instance::codex_get_instance_quick_config,
             commands::codex_instance::codex_save_instance_context_management,
@@ -2218,6 +2225,7 @@ pub fn run() {
                         commands::codex_instance::restore_mixed_model_profiles_for_app_exit();
                     }
                     modules::codex_app_injection::stop_all();
+                    tauri::async_runtime::spawn(modules::codex_remote_control::stop());
                     modules::t3code_app_injection::stop_all();
                     modules::antigravity_composer_status::stop_all();
                     modules::codex_proxy_engine::shutdown_all();
@@ -2247,6 +2255,7 @@ pub fn run() {
                     commands::codex_instance::restore_mixed_model_profiles_for_app_exit();
                 }
                 modules::codex_app_injection::stop_all();
+                tauri::async_runtime::spawn(modules::codex_remote_control::stop());
                 modules::t3code_app_injection::stop_all();
                 modules::antigravity_composer_status::stop_all();
                 modules::codex_proxy_engine::shutdown_all();

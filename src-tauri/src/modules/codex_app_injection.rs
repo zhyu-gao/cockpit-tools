@@ -295,6 +295,13 @@ pub fn should_enable_cdp(bind_account_id: Option<&str>) -> bool {
         || crate::modules::codex_app_enhancements::enabled()
 }
 
+pub(crate) async fn evaluate_remote_control_expression(
+    instance: &str,
+    expression: &str,
+) -> Result<serde_json::Value, String> {
+    activity::evaluate_instance_expression(instance, expression).await
+}
+
 fn observed_oauth_account_id(bind_account_id: Option<&str>) -> Option<String> {
     let bind = bind_account_id?.trim();
     if bind.is_empty() || crate::modules::codex_instance::is_api_service_bind_account_id(bind) {

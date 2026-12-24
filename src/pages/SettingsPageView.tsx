@@ -40,7 +40,9 @@ export function SettingsPageView(props: SettingsPageViewProps) {
     handleConfirmMenuBarQuotaModal,
     handleDownloadReleaseVersion,
     handleOpenReleaseHistory,
+    handleResetRemoteControlPairing,
     handleSaveNetworkConfig,
+    handleSaveRemoteControl,
     menuBarQuotaDraftLayout,
     menuBarQuotaDraftPlatform,
     menuBarAntigravityAccounts,
@@ -66,6 +68,11 @@ export function SettingsPageView(props: SettingsPageViewProps) {
     reportRawPreviewUrl,
     reportRenderedPreviewUrl,
     reportToken,
+    remoteControlEnabled,
+    remoteControlPcName,
+    remoteControlSaving,
+    remoteControlState,
+    remoteControlUrl,
     setActiveTab,
     setMenuBarQuotaDraftLayout,
     setMenuBarQuotaDraftPlatform,
@@ -74,6 +81,9 @@ export function SettingsPageView(props: SettingsPageViewProps) {
     setReportEnabled,
     setReportPort,
     setReportToken,
+    setRemoteControlEnabled,
+    setRemoteControlPcName,
+    setRemoteControlUrl,
     setWsEnabled,
     setWsPort,
     showUnlockFireworks,
@@ -253,6 +263,109 @@ export function SettingsPageView(props: SettingsPageViewProps) {
                   )}
                 </>
               )}
+            </div>
+
+            <div className="group-title">{t('settings.network.codexRemoteControlTitle', 'Codex 远程控制')}</div>
+            <div className="settings-group">
+              <div className="settings-row">
+                <div className="row-label">
+                  <div className="row-title">{t('settings.network.codexRemoteControlEnabled', '启用远程控制')}</div>
+                  <div className="row-desc">
+                    {t('settings.network.codexRemoteControlDesc', '通过已配置的远程网关控制当前 Cockpit 管理的 Codex 桌面实例。')}
+                  </div>
+                </div>
+                <div className="row-control">
+                  <label className="switch">
+                    <input
+                      type="checkbox"
+                      checked={remoteControlEnabled}
+                      disabled={remoteControlSaving}
+                      onChange={(event) => setRemoteControlEnabled(event.target.checked)}
+                    />
+                    <span className="slider"></span>
+                  </label>
+                </div>
+              </div>
+              <div className="settings-row">
+                <div className="row-label">
+                  <div className="row-title">{t('settings.network.codexRemoteControlGateway', '远程网关地址')}</div>
+                  <div className="row-desc">{t('settings.network.codexRemoteControlGatewayDesc', '填写网关根地址，例如 https://codex.example.com')}</div>
+                </div>
+                <div className="row-control">
+                  <input
+                    type="url"
+                    className="settings-input"
+                    value={remoteControlUrl}
+                    disabled={remoteControlSaving}
+                    onChange={(event) => setRemoteControlUrl(event.target.value)}
+                    placeholder="https://"
+                  />
+                </div>
+              </div>
+              <div className="settings-row">
+                <div className="row-label">
+                  <div className="row-title">{t('settings.network.codexRemoteControlPcName', '电脑名称')}</div>
+                </div>
+                <div className="row-control">
+                  <input
+                    type="text"
+                    className="settings-input"
+                    value={remoteControlPcName}
+                    disabled={remoteControlSaving}
+                    onChange={(event) => setRemoteControlPcName(event.target.value)}
+                    placeholder={t('settings.network.codexRemoteControlPcNamePlaceholder', '当前电脑')}
+                  />
+                </div>
+              </div>
+              {remoteControlState?.configured && (
+                <div className="settings-row">
+                  <div className="row-label">
+                    <div className="row-title">{t('settings.network.codexRemoteControlStatus', '连接状态')}</div>
+                    <div className="row-desc">
+                      {remoteControlState.lastError
+                        || (remoteControlState.bound
+                          ? t('settings.network.codexRemoteControlBound', '已绑定')
+                          : remoteControlState.authenticated
+                            ? t('settings.network.codexRemoteControlWaitingPair', '等待固定码绑定')
+                            : remoteControlState.connected
+                              ? t('settings.network.codexRemoteControlConnected', '已连接网关')
+                              : t('settings.network.codexRemoteControlDisconnected', '未连接'))}
+                    </div>
+                  </div>
+                  <div className="row-control" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: '14px' }}>
+                      {remoteControlState.fixedCode || '--'}
+                    </span>
+                    <button
+                      className="btn btn-secondary"
+                      type="button"
+                      disabled={remoteControlSaving}
+                      onClick={handleResetRemoteControlPairing}
+                    >
+                      {t('settings.network.codexRemoteControlResetPairing', '重置固定码')}
+                    </button>
+                  </div>
+                </div>
+              )}
+              <div className="settings-row">
+                <div className="row-label">
+                  <div className="row-desc">
+                    {t('settings.network.codexRemoteControlSaveHint', '保存后请在远程网页中输入固定码绑定电脑。')}
+                  </div>
+                </div>
+                <div className="row-control">
+                  <button
+                    className="btn btn-secondary"
+                    type="button"
+                    disabled={remoteControlSaving}
+                    onClick={handleSaveRemoteControl}
+                  >
+                    {remoteControlSaving
+                      ? t('settings.network.codexRemoteControlSaving', '保存中...')
+                      : t('settings.network.codexRemoteControlSave', '保存并连接')}
+                  </button>
+                </div>
+              </div>
             </div>
 
             <div className="group-title">{t('settings.network.reportTitle')}</div>

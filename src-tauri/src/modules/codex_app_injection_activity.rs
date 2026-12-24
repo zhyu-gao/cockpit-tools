@@ -278,6 +278,39 @@ pub(super) async fn evaluate_owned_target(url: &str, expression: &str) -> Option
     None
 }
 
+pub(super) async fn evaluate_instance_expression(
+    instance: &str,
+    expression: &str,
+) -> Result<Value, String> {
+    let ports = instance_desktop_ports(instance)
+        .await
+        .ok_or("Codex 桌面实例未运行或未开启 CDP")?;
+    let client = local_desktop_client().ok_or("Codex CDP 客户端不可用")?;
+    let mut null_response = false;
+    for port in ports.into_iter().flatten() {
+        for target in query_targets(&client, port)
+            .await
+            .into_iter()
+            .filter(is_codex_app_target)
+        {
+            let Some(url) = target.websocket_url.as_deref() else {
+                continue;
+            };
+            if let Some(value) = evaluate_owned_target(url, expression).await {
+                if value.is_null() {
+                    null_response = true;
+                    continue;
+                }
+                return Ok(value);
+            }
+        }
+    }
+    if null_response {
+        return Ok(Value::Null);
+    }
+    Err("Codex 桌面窗口不可用或远程控制脚本未获得响应".into())
+}
+
 fn navigation_expression(mode: &str, thread: Option<uuid::Uuid>) -> String {
     format!("({NAVIGATION_SCRIPT})({}, {}, {SESSION_RPC})", json!(mode), json!(thread))
 }

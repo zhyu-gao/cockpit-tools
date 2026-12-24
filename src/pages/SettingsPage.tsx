@@ -132,6 +132,20 @@ interface NetworkConfig {
   report_token: string;
 }
 
+interface CodexRemoteControlState {
+  configured: boolean;
+  enabled: boolean;
+  connected: boolean;
+  authenticated: boolean;
+  bound: boolean;
+  url?: string | null;
+  deviceId?: string | null;
+  pcName?: string | null;
+  fixedCode?: string | null;
+  instanceId: string;
+  lastError?: string | null;
+}
+
 interface DiagnosticsConfig {
   errorReportingEnabled: boolean;
   errorReportingDebug: boolean;
@@ -1055,6 +1069,11 @@ export function useSettingsPageController() {
   const [reportDefaultPort, setReportDefaultPort] = useState(18081);
   const [reportToken, setReportToken] = useState('');
   const [reportActiveToken, setReportActiveToken] = useState('');
+  const [remoteControlState, setRemoteControlState] = useState<CodexRemoteControlState | null>(null);
+  const [remoteControlEnabled, setRemoteControlEnabled] = useState(false);
+  const [remoteControlUrl, setRemoteControlUrl] = useState('');
+  const [remoteControlPcName, setRemoteControlPcName] = useState('');
+  const [remoteControlSaving, setRemoteControlSaving] = useState(false);
   const reportRawPreviewUrl = reportActualPort && reportActiveToken
     ? `http://127.0.0.1:${reportActualPort}/report?token=${encodeURIComponent(reportActiveToken)}`
     : '';
@@ -2101,9 +2120,44 @@ export function useSettingsPageController() {
       setReportDefaultPort(config.report_default_port);
       setReportToken(config.report_token || '');
       setReportActiveToken(config.report_enabled ? config.report_token.trim() : '');
+      const remote = await invoke<CodexRemoteControlState>('codex_remote_control_get_state');
+      setRemoteControlState(remote);
+      setRemoteControlEnabled(remote.enabled);
+      setRemoteControlUrl(remote.url || '');
+      setRemoteControlPcName(remote.pcName || '');
       setNeedsRestart(false);
     } catch (err) {
       console.error('加载网络配置失败:', err);
+    }
+  };
+
+  const handleSaveRemoteControl = async () => {
+    setRemoteControlSaving(true);
+    try {
+      const remote = await invoke<CodexRemoteControlState>('codex_remote_control_save_config', {
+        url: remoteControlUrl.trim(),
+        pcName: remoteControlPcName.trim() || null,
+        enabled: remoteControlEnabled,
+      });
+      setRemoteControlState(remote);
+      setRemoteControlUrl(remote.url || '');
+      setRemoteControlPcName(remote.pcName || '');
+    } catch (error) {
+      alert(String(error));
+    } finally {
+      setRemoteControlSaving(false);
+    }
+  };
+
+  const handleResetRemoteControlPairing = async () => {
+    setRemoteControlSaving(true);
+    try {
+      const remote = await invoke<CodexRemoteControlState>('codex_remote_control_reset_pairing');
+      setRemoteControlState(remote);
+    } catch (error) {
+      alert(String(error));
+    } finally {
+      setRemoteControlSaving(false);
     }
   };
 
@@ -3571,7 +3625,9 @@ export function useSettingsPageController() {
     handlePickAppPath,
     handlePickCodexSpecifiedAppPath,
     handleResetAppPath,
+    handleResetRemoteControlPairing,
     handleSaveNetworkConfig,
+    handleSaveRemoteControl,
     handleSelectClaudeLaunchCandidate,
     handleSelectCodexLaunchCandidate,
     handleSelectTraeLaunchCandidate,
@@ -3663,6 +3719,11 @@ export function useSettingsPageController() {
     reportRawPreviewUrl,
     reportRenderedPreviewUrl,
     reportToken,
+    remoteControlEnabled,
+    remoteControlPcName,
+    remoteControlSaving,
+    remoteControlState,
+    remoteControlUrl,
     sanitizeNumberInput,
     saveGrokCliPath,
     setActiveTab,
@@ -3806,6 +3867,9 @@ export function useSettingsPageController() {
     setReportEnabled,
     setReportPort,
     setReportToken,
+    setRemoteControlEnabled,
+    setRemoteControlPcName,
+    setRemoteControlUrl,
     setSideNavLayoutMode,
     setStartupMinimized,
     setStartupPage,
