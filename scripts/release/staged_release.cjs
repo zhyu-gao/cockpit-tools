@@ -17,6 +17,15 @@ const gh = (...args) => execFileSync('gh', args, {
 const releaseFields = 'databaseId,tagName,isDraft,isImmutable,assets';
 const view = tag => JSON.parse(gh('release', 'view', tag, '--json', releaseFields));
 const currentTag = () => gh('release', 'view', '--json', 'tagName', '--jq', '.tagName');
+const currentTagOrNull = () => {
+  try {
+    return currentTag();
+  } catch (error) {
+    const message = `${error.stderr || ''}\n${error.message || ''}`;
+    if (/release not found|not found/i.test(message)) return null;
+    throw error;
+  }
+};
 const remoteAsset = (release, name) => release.assets.find(a => a.name === name && a.state === 'uploaded');
 const digest = data => 'sha256:' + crypto.createHash('sha256').update(data).digest('hex');
 
@@ -88,14 +97,14 @@ function verifyPublic(version, repo, subset) {
 // already completed target when a failed run is restarted.
 async function prepare(tag, repo) {
   const release = view(tag);
-  const previous = currentTag();
-  if (release.isImmutable || (!release.isDraft && previous !== tag) ||
-      (release.isDraft && !older(previous.slice(1), tag.slice(1)))) {
+  const previous = currentTagOrNull();
+  if (release.isImmutable || (previous && !release.isDraft && previous !== tag) ||
+      (previous && release.isDraft && !older(previous.slice(1), tag.slice(1)))) {
     throw Error('Refusing to publish over a different or newer release');
   }
   const directory = 'previous-updaters';
   fs.mkdirSync(directory, { recursive: true });
-  if (release.isDraft) {
+  if (release.isDraft && previous) {
     gh('release', 'download', previous, '--pattern', 'latest*.json', '--dir', directory);
     const base = view(previous);
     for (const name of manifests) {
@@ -118,10 +127,10 @@ async function prepare(tag, repo) {
 }
 
 function readyTargets(release, previous) {
-  if (!manifests.every(name => remoteAsset(release, name)?.digest)) return [];
   return targets.filter(target => {
     const name = manifestName(target);
-    return remoteAsset(release, name).digest !== previous[name];
+    const asset = remoteAsset(release, name);
+    return asset?.digest && (!previous[name] || asset.digest !== previous[name]);
   });
 }
 
@@ -139,7 +148,10 @@ async function publishFirst(tag, repo, id) {
     if (!ready.length) throw Error('No published desktop target to verify');
     return verifyPublic(version, repo, ready);
   }
-  for (const name of manifests) previous[name] = fileDigest(path.join('release-metadata/previous-updaters', name));
+  for (const name of manifests) {
+    const file = path.join('release-metadata/previous-updaters', name);
+    previous[name] = fs.existsSync(file) ? fileDigest(file) : null;
+  }
   for (let attempt = 0; attempt < 360; attempt++) {
     let release;
     try {
@@ -156,15 +168,16 @@ async function publishFirst(tag, repo, id) {
       for (const target of ready) {
         validateManifest(readRemote(tag, manifestName(target)), target, version, repo, release);
       }
-      if (!older(currentTag().slice(1), version)) throw Error('A newer release has already been published');
+      const current = currentTagOrNull();
+      if (current && !older(current.slice(1), version)) throw Error('A newer release has already been published');
       gh('release', 'edit', tag, '--draft=false', '--prerelease=false', '--latest');
       console.log('Published ' + tag + ' for ' + ready.join(', '));
       return verifyPublic(version, repo, ready);
     }
     if (attempt % 3 === 0) {
       const jobs = JSON.parse(gh('api', 'repos/' + repo + '/actions/runs/' + process.env.GITHUB_RUN_ID + '/jobs?per_page=100')).jobs;
-      const builds = jobs.filter(job => job.name.startsWith('🏗️ Build:') && !/Universal|CLI/.test(job.name));
-      if (builds.length >= 6 && builds.every(job => job.status === 'completed')) {
+      const builds = jobs.filter(job => job.name.startsWith('🏗️ Build: Windows '));
+      if (builds.length >= 1 && builds.every(job => job.status === 'completed')) {
         if (!builds.some(job => job.conclusion === 'success')) throw Error('All desktop builds failed');
       }
     }

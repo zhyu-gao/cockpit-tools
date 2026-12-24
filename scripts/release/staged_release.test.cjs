@@ -46,6 +46,12 @@ test('a CLI or a partial upload cannot launch a release, two ready targets are i
   assert.ok(release.assets.find(a => a.name === 'latest.json').digest === previous['latest.json']);
 });
 
+test('a first release can publish its first available target', t => {
+  const { release } = fixture(t);
+  release.assets = release.assets.filter(asset => [name, file, file + '.sig'].includes(asset.name));
+  assert.deepEqual(readyTargets(release, {}), [target]);
+});
+
 test('repairing an interrupted upload still checks the package signature', t => {
   const { release, manifest, plan } = fixture(t);
   release.assets.find(a => a.name === name).state = 'starter';
