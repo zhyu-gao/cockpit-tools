@@ -32,6 +32,12 @@ pub(crate) fn remote_key_session_metrics(conn: &rusqlite::Connection, key: &str,
         query.instance_id.as_deref(),query.installation_id.as_deref(),query.model.as_deref(),query.service_tier.as_deref())
 }
 
+/// 远程控制直接查询本地用量/号池或切换后续请求账号，不依赖页面弹窗状态。
+pub(crate) fn remote_account_bridge(op: &str, params: &serde_json::Value) -> Result<serde_json::Value, String> {
+    let profile = crate::modules::codex_instance::get_default_codex_home()?;
+    dialog_data::remote_account_bridge(&profile, op, params)
+}
+
 #[path = "codex_app_injection_pool.rs"]
 mod pool;
 

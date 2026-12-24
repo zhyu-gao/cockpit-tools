@@ -1230,3 +1230,585 @@ mod account_display_tests {
         assert!(latest.is_none() && empty["session"].is_null());
     }
 }
+
+// ---------------------------------------------------------------------------
+// Built-in remote account/usage bridge. Invoked directly by remote control on a
+// blocking worker so no Codex window dialog or page bridge binding is needed.
+// ---------------------------------------------------------------------------
+
+fn bridge_str<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
+    value
+        .get(key)
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+}
+
+fn bridge_period(params: &Value) -> &'static str {
+    if params.get("period").and_then(Value::as_str) == Some("today") {
+        "today"
+    } else {
+        "week"
+    }
+}
+
+fn bridge_scope(params: &Value) -> &'static str {
+    if params.get("scope").and_then(Value::as_str) == Some("service") {
+        "service"
+    } else {
+        "chat"
+    }
+}
+
+fn bridge_driver(params: &Value) -> &'static str {
+    match params.get("driver").and_then(Value::as_str) {
+        Some("workbuddy") => "workbuddy",
+        Some("antigravity") => "antigravity",
+        _ => "codex",
+    }
+}
+
+fn bridge_thread_id(params: &Value) -> Result<Option<String>, String> {
+    let Some(raw) = bridge_str(params, "threadId") else {
+        return Ok(None);
+    };
+    let raw = raw.strip_prefix("local:").unwrap_or(raw);
+    uuid::Uuid::parse_str(raw)
+        .map(|id| Some(id.hyphenated().to_string()))
+        .map_err(|_| "会话编号格式无效".to_string())
+}
+
+fn bridge_request_token(tag: &str) -> String {
+    static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    format!("rb-{tag}-{}-{seq:x}", chrono::Utc::now().timestamp_millis())
+}
+
+fn num_or_zero(value: Option<&Value>) -> Value {
+    value
+        .filter(|v| v.is_number())
+        .cloned()
+        .unwrap_or_else(|| json!(0))
+}
+
+fn slim_member(value: &Value) -> Value {
+    if !value.is_object() {
+        return Value::Null;
+    }
+    json!({
+        "name": value.get("name").and_then(Value::as_str).unwrap_or("未命名账号"),
+        "plan": value.get("plan").cloned().unwrap_or(Value::Null),
+        "driver": value.get("driver").and_then(Value::as_str).unwrap_or("codex"),
+        "reference": value.get("reference").cloned().unwrap_or(Value::Null),
+        "paused": value.get("paused").and_then(Value::as_bool).unwrap_or(false),
+        "unavailable": value.get("unavailable").and_then(Value::as_bool).unwrap_or(false),
+        "fiveHour": value.get("fiveHour").and_then(Value::as_f64),
+        "weekly": value.get("weekly").and_then(Value::as_f64),
+        "stale": value.get("stale").and_then(Value::as_bool).unwrap_or(false),
+        "credits": value.get("credits").cloned().unwrap_or(Value::Null),
+    })
+}
+
+fn slim_choice(value: &Value) -> Value {
+    if !value.is_object() {
+        return Value::Null;
+    }
+    let selected = match value.get("selected") {
+        Some(sel) if sel.is_object() => slim_member(sel),
+        _ => Value::Null,
+    };
+    json!({
+        "revision": value.get("revision").and_then(Value::as_i64).unwrap_or(0),
+        "selected": selected,
+    })
+}
+
+fn slim_row(value: &Value) -> Value {
+    let error_message = value
+        .get("errorMessage")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .map(|s| s.chars().take(200).collect::<String>())
+        .or_else(|| {
+            value
+                .get("errorCategory")
+                .and_then(Value::as_str)
+                .map(|s| s.chars().take(80).collect::<String>())
+        });
+    json!({
+        "id": value.get("id").cloned().unwrap_or(Value::Null),
+        "timestamp": value.get("timestamp").cloned().unwrap_or(Value::Null),
+        "success": value.get("success").and_then(Value::as_bool).unwrap_or(false),
+        "httpStatus": value.get("httpStatus").cloned().unwrap_or(Value::Null),
+        "errorMessage": error_message,
+        "accountDisplayName": value.get("accountDisplayName").cloned().unwrap_or(Value::Null),
+        "model": value
+            .get("model")
+            .and_then(Value::as_str)
+            .or_else(|| value.get("requestedModel").and_then(Value::as_str)),
+        "inputTokens": num_or_zero(value.get("inputTokens")),
+        "outputTokens": num_or_zero(value.get("outputTokens")),
+        "cachedTokens": num_or_zero(value.get("cachedTokens")),
+        "totalTokens": num_or_zero(value.get("totalTokens")),
+        "latencyMs": value.get("latencyMs").cloned().unwrap_or(Value::Null),
+        "firstResponseMs": value.get("firstResponseMs").cloned().unwrap_or(Value::Null),
+    })
+}
+
+fn slim_dialog_output(raw: &Value) -> Value {
+    let session = match raw.get("session") {
+        Some(s) if s.is_object() => json!({
+            "accountDisplayName": s.get("accountDisplayName").cloned().unwrap_or(Value::Null),
+            "model": s.get("model").and_then(Value::as_str).or_else(|| s.get("requestedModel").and_then(Value::as_str)),
+            "reasoningEffort": s.get("reasoningEffort").cloned().unwrap_or(Value::Null),
+            "firstResponseMs": s.get("firstResponseMs").cloned().unwrap_or(Value::Null),
+        }),
+        _ => Value::Null,
+    };
+    let summary = match raw.get("summary") {
+        Some(s) if s.is_object() => json!({
+            "requests": num_or_zero(s.get("requests")),
+            "successRequests": num_or_zero(s.get("successRequests")),
+            "failureRequests": num_or_zero(s.get("failureRequests")),
+            "inputTokens": num_or_zero(s.get("inputTokens")),
+            "outputTokens": num_or_zero(s.get("outputTokens")),
+            "cachedTokens": num_or_zero(s.get("cachedTokens")),
+            "totalTokens": num_or_zero(s.get("totalTokens")),
+            "estimatedCostUsd": s.get("estimatedCostUsd").and_then(Value::as_f64),
+            "averageLatencyMs": s.get("averageLatencyMs").cloned().unwrap_or(Value::Null),
+            "incomplete": s.get("incomplete").and_then(Value::as_bool).unwrap_or(false),
+        }),
+        _ => Value::Null,
+    };
+    let members = match raw.get("members") {
+        Some(m) if m.is_object() => {
+            let items: Vec<Value> = m
+                .get("items")
+                .and_then(Value::as_array)
+                .map(|arr| {
+                    arr.iter()
+                        .map(slim_member)
+                        .filter(|item| !item.is_null())
+                        .collect()
+                })
+                .unwrap_or_default();
+            json!({
+                "items": items,
+                "page": m.get("page").and_then(Value::as_i64).unwrap_or(0),
+                "more": m.get("more").and_then(Value::as_bool).unwrap_or(false),
+            })
+        }
+        _ => Value::Null,
+    };
+    let rows = match raw
+        .get("requests")
+        .and_then(|r| r.get("rows"))
+        .and_then(Value::as_array)
+    {
+        Some(list) => Value::Array(list.iter().map(slim_row).collect()),
+        None => Value::Null,
+    };
+    let next_cursor = raw
+        .get("requests")
+        .and_then(|r| r.get("nextCursor"))
+        .cloned()
+        .unwrap_or(Value::Null);
+    json!({
+        "ok": raw.get("error").map(Value::is_null).unwrap_or(true),
+        "available": raw.get("available").and_then(Value::as_bool).unwrap_or(true),
+        "unavailableReason": raw.get("unavailableReason").cloned().unwrap_or(Value::Null),
+        "choiceError": false,
+        "error": Value::Null,
+        "view": raw.get("view").cloned().unwrap_or(Value::Null),
+        "scope": raw.get("scope").cloned().unwrap_or(Value::Null),
+        "period": raw.get("period").cloned().unwrap_or(Value::Null),
+        "accountChoice": slim_choice(&raw["accountChoice"]),
+        "session": session,
+        "summary": summary,
+        "members": members,
+        "rows": rows,
+        "nextCursor": next_cursor,
+    })
+}
+
+fn unavailable_accounts(reason: &str) -> Value {
+    json!({
+        "available": false,
+        "unavailableReason": reason,
+        "choiceError": false,
+        "members": Value::Null,
+        "accountChoice": Value::Null,
+    })
+}
+
+fn run_dialog_query(profile: &Path, value: Value) -> Result<Value, String> {
+    let query = parse_query(&value).ok_or_else(|| "用量查询参数无效".to_string())?;
+    let raw = read_dialog_data(profile, &query)?;
+    Ok(slim_dialog_output(&raw))
+}
+
+fn run_accounts_query(
+    profile: &Path,
+    binding: &Value,
+    thread_id: Option<&str>,
+    driver: &str,
+    page: u32,
+    target: Option<&str>,
+    revision: Option<i64>,
+) -> Result<Value, String> {
+    if binding.is_null() {
+        return Ok(unavailable_accounts("binding_changed"));
+    }
+    run_dialog_query(
+        profile,
+        json!({
+            "requestToken": bridge_request_token("ac"),
+            "threadId": thread_id,
+            "binding": binding,
+            "scope": "chat",
+            "period": "week",
+            "cursor": null,
+            "view": "accounts",
+            "choice": {
+                "driver": driver,
+                "page": page,
+                "target": target,
+                "revision": revision,
+            },
+        }),
+    )
+}
+
+fn run_overview_query(
+    profile: &Path,
+    binding: &Value,
+    thread_id: Option<&str>,
+    scope: &str,
+    period: &str,
+) -> Result<Value, String> {
+    run_dialog_query(
+        profile,
+        json!({
+            "requestToken": bridge_request_token("ov"),
+            "threadId": thread_id,
+            "binding": binding,
+            "scope": scope,
+            "period": period,
+            "cursor": null,
+            "view": "overview",
+        }),
+    )
+}
+
+pub(in crate::modules) fn remote_account_bridge(
+    profile: &Path,
+    op: &str,
+    params: &Value,
+) -> Result<Value, String> {
+    match op {
+        "ping" => Ok(json!({
+            "ok": true,
+            "bridgeVersion": "cockpit-native",
+            "now": chrono::Utc::now().timestamp_millis(),
+        })),
+        "overview" => {
+            let thread_id = bridge_thread_id(params)?;
+            let period = bridge_period(params);
+            let driver = bridge_driver(params);
+            let page = params
+                .get("page")
+                .and_then(Value::as_u64)
+                .unwrap_or(0)
+                .min(u32::MAX as u64) as u32;
+            let binding = super::output_speed::binding_snapshot(profile)?
+                .map(Value::String)
+                .unwrap_or(Value::Null);
+            if params.get("onlyAccounts").and_then(Value::as_bool) == Some(true) {
+                let accounts = run_accounts_query(
+                    profile,
+                    &binding,
+                    thread_id.as_deref(),
+                    driver,
+                    page,
+                    None,
+                    None,
+                )?;
+                return Ok(json!({"ok": true, "accounts": accounts}));
+            }
+            let scope = if thread_id.is_some() {
+                bridge_scope(params)
+            } else {
+                "service"
+            };
+            let ov_thread = if scope == "chat" {
+                thread_id.as_deref()
+            } else {
+                None
+            };
+            let overview = run_overview_query(profile, &binding, ov_thread, scope, period)?;
+            let accounts = if params.get("includeAccounts").and_then(Value::as_bool) != Some(false) {
+                run_accounts_query(
+                    profile,
+                    &binding,
+                    thread_id.as_deref(),
+                    driver,
+                    page,
+                    None,
+                    None,
+                )?
+            } else {
+                Value::Null
+            };
+            Ok(json!({"ok": true, "overview": overview, "accounts": accounts}))
+        }
+        "logs" => {
+            let thread_id = bridge_thread_id(params)?;
+            let scope = if thread_id.is_some() {
+                bridge_scope(params)
+            } else {
+                "service"
+            };
+            let ov_thread = if scope == "chat" {
+                thread_id.as_deref()
+            } else {
+                None
+            };
+            let cursor = params
+                .get("cursor")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty() && s.len() <= 512);
+            let logs = run_dialog_query(
+                profile,
+                json!({
+                    "requestToken": bridge_request_token("lg"),
+                    "threadId": ov_thread,
+                    "binding": Value::Null,
+                    "scope": scope,
+                    "period": bridge_period(params),
+                    "cursor": cursor,
+                    "view": "logs",
+                }),
+            )?;
+            Ok(json!({"ok": true, "logs": logs}))
+        }
+        "switch" => {
+            let thread_id = match bridge_thread_id(params) {
+                Ok(Some(id)) => id,
+                Ok(None) => {
+                    return Ok(json!({
+                        "switched": false,
+                        "error": "请先进入一个已建立的会话再切换账号（新建草稿需发出首条消息后生效）",
+                    }));
+                }
+                Err(_) => {
+                    return Ok(json!({
+                        "switched": false,
+                        "error": "无效的会话编号",
+                    }));
+                }
+            };
+            let target = match params.get("target").and_then(Value::as_str) {
+                Some("auto") => "auto".to_string(),
+                Some(raw)
+                    if raw.len() == 64 && raw.bytes().all(|b| b.is_ascii_hexdigit()) =>
+                {
+                    raw.to_ascii_lowercase()
+                }
+                _ => {
+                    return Ok(json!({
+                        "switched": false,
+                        "error": "无效的账号标识",
+                    }));
+                }
+            };
+            let Some(revision) = params.get("revision").and_then(Value::as_i64).filter(|r| *r >= 0)
+            else {
+                return Ok(json!({
+                    "switched": false,
+                    "error": "缺少选择版本号，请刷新后重试",
+                }));
+            };
+            let driver = bridge_driver(params);
+            let binding = super::output_speed::binding_snapshot(profile)?
+                .map(Value::String)
+                .unwrap_or(Value::Null);
+            if binding.is_null() {
+                return Ok(json!({
+                    "switched": false,
+                    "reason": "binding_changed",
+                    "error": "当前 Codex 会话未走 Cockpit 本地号池（或本机正连接远端服务），不支持在此切换",
+                }));
+            }
+            let choice_res = run_accounts_query(
+                profile,
+                &binding,
+                Some(&thread_id),
+                driver,
+                0,
+                Some(&target),
+                Some(revision),
+            )?;
+            let choice_failed = choice_res.get("available").and_then(Value::as_bool) == Some(false)
+                || choice_res.get("accountChoice").map(Value::is_null).unwrap_or(true)
+                || choice_res.get("choiceError").and_then(Value::as_bool).unwrap_or(false);
+            if choice_failed {
+                let reason = choice_res
+                    .get("unavailableReason")
+                    .and_then(Value::as_str)
+                    .unwrap_or("choice_failed")
+                    .to_string();
+                let message = match reason.as_str() {
+                    "choice_changed" => "账号选择刚在其他窗口变更，已为你刷新，请再次确认后切换",
+                    "choice_unavailable" => {
+                        "该账号当前不可选（可能已暂停、需重新登录，或与本会话历史/模型不兼容）"
+                    }
+                    "binding_changed" => {
+                        "当前 Codex 会话未走 Cockpit 本地号池（或本机正连接远端服务），不支持在此切换"
+                    }
+                    "service_unavailable" => "本地号池服务暂不可用",
+                    _ => "切换未生效，请刷新账号列表后重试",
+                };
+                let overview = run_overview_query(
+                    profile,
+                    &binding,
+                    Some(&thread_id),
+                    "chat",
+                    "week",
+                )
+                .unwrap_or(Value::Null);
+                let accounts = run_accounts_query(
+                    profile,
+                    &binding,
+                    Some(&thread_id),
+                    driver,
+                    0,
+                    None,
+                    None,
+                )
+                .unwrap_or(Value::Null);
+                return Ok(json!({
+                    "switched": false,
+                    "reason": reason,
+                    "error": message,
+                    "overview": overview,
+                    "accounts": accounts,
+                }));
+            }
+            let refresh_scope = if bridge_scope(params) == "service" {
+                "service"
+            } else {
+                "chat"
+            };
+            let ov_thread = if refresh_scope == "chat" {
+                Some(thread_id.as_str())
+            } else {
+                None
+            };
+            let overview = run_overview_query(
+                profile,
+                &binding,
+                ov_thread,
+                refresh_scope,
+                bridge_period(params),
+            )?;
+            let accounts = run_accounts_query(
+                profile,
+                &binding,
+                Some(&thread_id),
+                driver,
+                0,
+                None,
+                None,
+            )?;
+            Ok(json!({
+                "switched": true,
+                "accountChoice": choice_res.get("accountChoice").cloned().unwrap_or(Value::Null),
+                "overview": overview,
+                "accounts": accounts,
+            }))
+        }
+        _ => Err("不支持的用量操作".into()),
+    }
+}
+
+#[cfg(test)]
+mod remote_account_bridge_tests {
+    use super::*;
+
+    #[test]
+    fn bridge_thread_id_accepts_local_prefix_and_rejects_bad_ids() {
+        let params = json!({"threadId": "local:123e4567-e89b-42d3-a456-426614174000"});
+        assert_eq!(
+            bridge_thread_id(&params).unwrap().as_deref(),
+            Some("123e4567-e89b-42d3-a456-426614174000")
+        );
+        assert_eq!(
+            bridge_thread_id(&json!({"threadId": null})).unwrap(),
+            None
+        );
+        assert!(bridge_thread_id(&json!({"threadId": "not-a-uuid"})).is_err());
+    }
+
+    #[test]
+    fn slim_dialog_output_trims_internal_fields_and_shapes_members_and_rows() {
+        let raw = json!({
+            "available": true,
+            "view": "accounts",
+            "scope": "chat",
+            "period": "week",
+            "accountId": "secret-internal-id",
+            "accountChoice": {
+                "revision": 3,
+                "selected": {
+                    "name": "mycourse",
+                    "plan": "API_KEY",
+                    "driver": "codex",
+                    "reference": "abc",
+                    "accountId": "hidden",
+                    "fiveHour": null
+                }
+            },
+            "members": {
+                "page": 0,
+                "more": true,
+                "items": [{"name": "oxihome", "reference": "def", "paused": false, "accountId": "hidden"}]
+            },
+            "requests": {
+                "rows": [{"id": 7, "success": true, "inputTokens": 10, "model": "gpt-test"}],
+                "nextCursor": "cursor-1"
+            }
+        });
+        let slim = slim_dialog_output(&raw);
+        assert_eq!(slim["choiceError"], json!(false));
+        assert_eq!(slim["accountChoice"]["revision"], json!(3));
+        assert_eq!(slim["accountChoice"]["selected"]["name"], json!("mycourse"));
+        assert!(slim["accountChoice"]["selected"].get("accountId").is_none());
+        assert_eq!(slim["members"]["items"][0]["name"], json!("oxihome"));
+        assert!(slim["members"]["items"][0].get("accountId").is_none());
+        assert_eq!(slim["rows"][0]["inputTokens"], json!(10));
+        assert_eq!(slim["nextCursor"], json!("cursor-1"));
+    }
+
+    #[test]
+    fn switch_param_errors_return_unswitched_instead_of_throwing() {
+        let profile = Path::new("nonexistent-profile-for-bridge-validation");
+        let missing_thread = remote_account_bridge(
+            profile,
+            "switch",
+            &json!({"target": "auto", "revision": 1}),
+        )
+        .unwrap();
+        assert_eq!(missing_thread["switched"], json!(false));
+        let bad_target = remote_account_bridge(
+            profile,
+            "switch",
+            &json!({
+                "threadId": "123e4567-e89b-42d3-a456-426614174000",
+                "target": "bad",
+                "revision": 1
+            }),
+        )
+        .unwrap();
+        assert_eq!(bad_target["switched"], json!(false));
+    }
+}

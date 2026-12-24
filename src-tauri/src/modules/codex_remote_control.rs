@@ -133,6 +133,10 @@ struct PhoneCommand {
     access: Option<String>,
     #[serde(default)]
     images: Option<Vec<String>>,
+    #[serde(default)]
+    op: Option<String>,
+    #[serde(default)]
+    params: Option<Value>,
 }
 
 struct HkdfLength;
@@ -699,6 +703,7 @@ async fn handle_command(
             "removeQueued" => run_local_operation("removeQueue", &command_params(&command)).await?,
             "replyPrompt" => run_local_operation("replyPrompt", &command_params(&command)).await?,
             "replyAsync" => run_local_operation("replyAsync", &command_params(&command)).await?,
+            "accountBridge" => run_account_bridge(&command).await?,
             _ => return Err("远程操作暂未支持".into()),
         };
         Ok(result)
@@ -739,6 +744,16 @@ async fn handle_command(
         send_session(socket, links, peer, config, command.command_id, session).await?;
     }
     Ok(())
+}
+
+async fn run_account_bridge(command: &PhoneCommand) -> Result<Value, String> {
+    let op = command.op.clone().unwrap_or_default();
+    let params = command.params.clone().unwrap_or_else(|| json!({}));
+    tokio::task::spawn_blocking(move || {
+        crate::modules::codex_app_injection::remote_account_bridge(&op, &params)
+    })
+    .await
+    .map_err(|error| format!("用量查询任务异常: {error}"))?
 }
 
 fn command_params(command: &PhoneCommand) -> Value {
@@ -790,8 +805,26 @@ fn validate_command(command: &PhoneCommand, config: &RemoteControlConfig) -> Res
             | "getControls"
             | "replyPrompt"
             | "replyAsync"
+            | "accountBridge"
     ) {
         return Err("远程操作暂未支持".into());
+    }
+    if command.action == "accountBridge" {
+        if !matches!(
+            command.op.as_deref(),
+            Some("ping" | "overview" | "logs" | "switch")
+        ) {
+            return Err("无效的用量操作".into());
+        }
+        if let Some(params) = &command.params {
+            if !params.is_object()
+                || serde_json::to_string(params)
+                    .map(|s| s.len() > 16_384)
+                    .unwrap_or(true)
+            {
+                return Err("用量参数无效".into());
+            }
+        }
     }
     if command
         .images
@@ -967,6 +1000,9 @@ async fn sync_snapshot(
         "clientVersion": env!("CARGO_PKG_VERSION"),
         "agentVersion": AGENT_VERSION,
         "supportsImages": false,
+        "capabilities": {
+            "accountBridge": true
+        },
         "updatedAt": chrono::Utc::now().timestamp_millis(),
         "projects": snapshot.get("projects").cloned().unwrap_or_else(|| json!([])),
         "recent": snapshot.get("recent").cloned().unwrap_or_else(|| json!([])),
