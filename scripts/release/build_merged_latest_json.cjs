@@ -103,6 +103,29 @@ function main() {
     (name) => !name.endsWith('.sig') && name !== 'latest.json' && name !== 'SHA256SUMS.txt'
   );
 
+  if (args['windows-only'] === 'true') {
+    const windowsMsi = findAsset(assets, /_x64_en-US\.msi$/, 'windows-x86_64-msi');
+    const windowsNsis = findAsset(assets, /_x64-setup\.exe$/, 'windows-x86_64-nsis');
+    const windowsMsiEntry = buildPlatformEntry(windowsMsi, signatures, repo, version);
+    const windowsNsisEntry = buildPlatformEntry(windowsNsis, signatures, repo, version);
+    const latest = {
+      version,
+      notes: readText(notesFile),
+      pub_date: publishedAt,
+      platforms: {
+        // Unknown/generic Windows target prefers MSI (see #1320 / desktop_updater_target fallback).
+        'windows-x86_64': windowsMsiEntry,
+        'windows-x86_64-msi': cloneEntry(windowsMsiEntry),
+        'windows-x86_64-nsis': windowsNsisEntry,
+      },
+    };
+
+    fs.writeFileSync(output, `${JSON.stringify(latest, null, 2)}\n`);
+    console.log(`Merged latest.json generated at ${output}`);
+    console.log(`platform count=${Object.keys(latest.platforms).length}`);
+    return;
+  }
+
   const darwinAarch64Tar = findAsset(assets, /_aarch64\.app\.tar\.gz$/, 'darwin-aarch64');
   const darwinX64Tar = findAsset(assets, /_x64\.app\.tar\.gz$/, 'darwin-x86_64');
   const windowsMsi = findAsset(assets, /_x64_en-US\.msi$/, 'windows-x86_64-msi');

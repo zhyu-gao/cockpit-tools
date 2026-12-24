@@ -201,3 +201,41 @@ test('supports every staged release target', () => {
   assert.match(platforms['windows-x86_64'].url, /_x64_en-US\.msi$/);
   assert.match(platforms['windows-x86_64-nsis'].url, /_x64-setup\.exe$/);
 });
+
+test('builds a Windows-only legacy manifest', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cockpit-windows-release-'));
+  const assetsDir = path.join(root, 'bundle');
+  const notesFile = path.join(root, 'notes.md');
+  const output = path.join(root, 'latest.json');
+  const assets = [
+    'Cockpit.Tools_1.2.3_x64_en-US.msi',
+    'Cockpit.Tools_1.2.3_x64-setup.exe',
+  ];
+
+  fs.mkdirSync(assetsDir, { recursive: true });
+  fs.writeFileSync(notesFile, 'Release notes');
+  for (const asset of assets) {
+    fs.writeFileSync(path.join(assetsDir, asset), 'package');
+    fs.writeFileSync(path.join(assetsDir, `${asset}.sig`), `${asset}-signature`);
+  }
+
+  execFileSync(process.execPath, [
+    path.join(__dirname, 'build_merged_latest_json.cjs'),
+    '--version', '1.2.3',
+    '--repo', 'jlcodes99/cockpit-tools',
+    '--assets-dir', assetsDir,
+    '--notes-file', notesFile,
+    '--published-at', '2026-07-10T12:00:00Z',
+    '--windows-only',
+    '--output', output,
+  ]);
+
+  const manifest = JSON.parse(fs.readFileSync(output, 'utf8'));
+  assert.deepEqual(Object.keys(manifest.platforms), [
+    'windows-x86_64',
+    'windows-x86_64-msi',
+    'windows-x86_64-nsis',
+  ]);
+  assert.match(manifest.platforms['windows-x86_64'].url, /_x64_en-US\.msi$/);
+  assert.match(manifest.platforms['windows-x86_64-nsis'].url, /_x64-setup\.exe$/);
+});

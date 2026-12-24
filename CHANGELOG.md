@@ -10,6 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.6.9] - 2026-12-24
+
+### Added
+
+- Added remote control for Codex through the Cockpit PC Agent. Configure a remote gateway to monitor and control Codex desktop instances from Cockpit.
+
 ## [1.6.8] - 2026-12-23
 
 ### Fixed

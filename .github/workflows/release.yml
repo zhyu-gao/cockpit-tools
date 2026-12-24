@@ -206,6 +206,7 @@ jobs:
         run: node scripts/release/staged_release.cjs publish "${{ github.ref_name }}"
 
   prepare-macos:
+    if: ${{ false }}
     name: Select macOS build source
     needs: prepare-release
     runs-on: ubuntu-latest
@@ -268,12 +269,6 @@ jobs:
             cache_target: windows
             bundles: msi,nsis
             updater_targets: windows-x86_64-msi,windows-x86_64-nsis
-          - arch: arm64
-            platform: windows-11-arm
-            target: aarch64-pc-windows-msvc
-            cache_target: windows-aarch64
-            bundles: nsis
-            updater_targets: windows-aarch64-nsis
     permissions:
       contents: write
     env:
@@ -432,6 +427,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   build-macos-aarch64:
+    if: ${{ false }}
     name: "🏗️ Build: macOS Apple Silicon"
     # Parallel with Windows / macOS Intel after prepare (no hard platform deps).
     needs:
@@ -628,6 +624,7 @@ jobs:
         run: node scripts/release/macos-signing.cjs cleanup
 
   build-macos-x86_64:
+    if: ${{ false }}
     name: "🏗️ Build: macOS Intel"
     # Parallel with Windows / macOS Apple Silicon after prepare.
     needs:
@@ -824,6 +821,7 @@ jobs:
         run: node scripts/release/macos-signing.cjs cleanup
 
   build-macos-universal:
+    if: ${{ false }}
     name: "🏗️ Build: macOS Universal"
     # Reuse exact binaries from this run. Universal only merges and bundles.
     needs:
@@ -977,6 +975,7 @@ jobs:
         run: node scripts/release/macos-signing.cjs cleanup
 
   build-linux:
+    if: ${{ false }}
     name: "🏗️ Build: Linux (${{ matrix.label }})"
     # Parallel with Windows / macOS after prepare; matrix arches run in parallel.
     needs:
@@ -1134,6 +1133,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   build-linux-cli:
+    if: ${{ false }}
     name: "🏗️ Build: Linux CLI (${{ matrix.arch }})"
     needs: prepare-release
     runs-on: ${{ matrix.platform }}
@@ -1208,16 +1208,11 @@ jobs:
   finalize-legacy-latest:
     name: 🏁 Finalize Updater Manifest and Checksums
     if: needs.prepare-release.outputs.publish == 'true'
-    # Only the legacy manifest and checksums need every platform.
+    # The release publishes Windows x64 only.
     needs:
       - publish-first
       - prepare-release
       - build-windows
-      - build-macos-aarch64
-      - build-macos-x86_64
-      - build-macos-universal
-      - build-linux
-      - build-linux-cli
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -1272,6 +1267,7 @@ jobs:
             --assets-dir "release-assets" \
             --notes-file "release-metadata/release-notes.md" \
             --published-at "$(cat release-metadata/published-at.txt)" \
+            --windows-only \
             --output "latest.json"
 
       - name: 🔍 Validate complete legacy latest.json
@@ -1279,17 +1275,9 @@ jobs:
         run: |
           set -euo pipefail
           jq -e '
-            .platforms["darwin-aarch64"] and
-            .platforms["darwin-x86_64"] and
             .platforms["windows-x86_64"] and
-            .platforms["windows-x86_64-nsis"] and
-            .platforms["windows-aarch64-nsis"] and
-            .platforms["linux-x86_64-appimage"] and
-            .platforms["linux-x86_64-deb"] and
-            .platforms["linux-x86_64-rpm"] and
-            .platforms["linux-aarch64-appimage"] and
-            .platforms["linux-aarch64-deb"] and
-            .platforms["linux-aarch64-rpm"]
+            .platforms["windows-x86_64-msi"] and
+            .platforms["windows-x86_64-nsis"]
           ' latest.json > /dev/null
           jq -r '.platforms | keys[]' latest.json
 
@@ -1347,13 +1335,13 @@ jobs:
           node scripts/release/verify_published_updater_manifests.cjs \
             --version "${VERSION}" \
             --repo "${GITHUB_REPOSITORY}" \
-            --targets "darwin-aarch64-app,darwin-x86_64-app,windows-x86_64-msi,windows-x86_64-nsis,windows-aarch64-nsis,linux-x86_64-appimage,linux-x86_64-deb,linux-x86_64-rpm,linux-aarch64-appimage,linux-aarch64-deb,linux-aarch64-rpm" \
+            --targets "windows-x86_64-msi,windows-x86_64-nsis" \
             --legacy
 
   cleanup-macos:
+    if: ${{ false }}
     name: Remove temporary unsigned inputs after public verification
     needs: [prepare-macos, publish-release]
-    if: needs.prepare-macos.outputs.mac_draft != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -1369,8 +1357,8 @@ jobs:
         run: node scripts/release/macos-transfer.cjs cleanup
 
   update-homebrew-cask:
+    if: ${{ false }}
     name: 🍺 Update Homebrew Cask
-    if: needs.prepare-release.outputs.publish == 'true'
     needs:
       - prepare-release
       - publish-release
@@ -1478,11 +1466,6 @@ jobs:
     needs:
       - prepare-release
       - build-windows
-      - build-macos-aarch64
-      - build-macos-x86_64
-      - build-macos-universal
-      - build-linux
-      - build-linux-cli
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -1504,13 +1487,6 @@ jobs:
           path: validation-workspace
           merge-multiple: true
 
-      - name: 📥 Download standalone Linux CLI archives
-        uses: actions/download-artifact@v4
-        with:
-          pattern: linux-cli-*
-          path: validation-workspace/release-assets
-          merge-multiple: true
-
       - name: 🏗️ Build and validate complete updater manifest
         shell: bash
         run: |
@@ -1521,26 +1497,14 @@ jobs:
             --assets-dir "validation-workspace/release-assets" \
             --notes-file "validation-workspace/release-notes.md" \
             --published-at "$(cat validation-workspace/published-at.txt)" \
+            --windows-only \
             --output "latest.json"
 
           jq -e '
-            .platforms["darwin-aarch64"] and
-            .platforms["darwin-x86_64"] and
             .platforms["windows-x86_64"] and
-            .platforms["windows-x86_64-nsis"] and
-            .platforms["windows-aarch64-nsis"] and
-            .platforms["linux-x86_64-appimage"] and
-            .platforms["linux-x86_64-deb"] and
-            .platforms["linux-x86_64-rpm"] and
-            .platforms["linux-aarch64-appimage"] and
-            .platforms["linux-aarch64-deb"] and
-            .platforms["linux-aarch64-rpm"]
+            .platforms["windows-x86_64-msi"] and
+            .platforms["windows-x86_64-nsis"]
           ' latest.json > /dev/null
-
-          test -n "$(find validation-workspace/release-assets -name '*_universal.dmg' -print -quit)"
-          for arch in x86_64 aarch64; do
-            test -f "validation-workspace/release-assets/cockpit-cli_${VERSION}_linux_${arch}.tar.gz"
-          done
 
       - name: 🔗 Generate validation checksums
         shell: bash
