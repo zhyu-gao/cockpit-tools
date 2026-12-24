@@ -213,6 +213,55 @@ test("finalizes Windows x64 packages and checksums from one download", {
   assert.equal(lines.length, installers.length);
 });
 
+test("validates packaged Windows artifacts from the flat merged download layout", {
+  skip: process.platform === "win32",
+}, (context) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "cockpit-release-validate-"));
+  context.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const body = jobBody("validate-release-artifacts", null);
+  assert.match(body, /pattern: release-windows-\*/);
+  assert.doesNotMatch(body, /pattern: release-\*/);
+
+  // Simulate actions/download-artifact with merge-multiple: true: artifact zip root
+  // contents (the contents of release-assets) land directly under validation-workspace.
+  const downloaded = path.join(directory, "validation-workspace");
+  fs.mkdirSync(downloaded);
+  const installers = [
+    "Cockpit.Tools_1.2.3_x64_en-US.msi",
+    "Cockpit.Tools_1.2.3_x64-setup.exe",
+    "Cockpit.Tools_1.2.3_x64-portable.zip",
+  ];
+  for (const installer of installers) {
+    fs.writeFileSync(path.join(downloaded, installer), "installer");
+  }
+
+  const scripts = shellScripts(body);
+  assert.equal(scripts.length, 3);
+  const run = (env = {}) => scripts.map((script) => spawnSync(bash, ["--noprofile", "--norc", "-e", "-o", "pipefail", "-c", script], {
+    cwd: directory,
+    encoding: "utf8",
+    env: { ...process.env, VERSION: "1.2.3", JOB_STATUS: "success", GITHUB_STEP_SUMMARY: path.join(directory, "summary.md"), ...env },
+  }));
+
+  const good = run();
+  for (const result of good) {
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr);
+  }
+  const lines = fs.readFileSync(path.join(directory, "SHA256SUMS.txt"), "utf8").trim().split("\n");
+  assert.equal(lines.length, installers.length);
+  assert.ok(fs.readFileSync(path.join(directory, "summary.md"), "utf8").includes("| Validation bundle | ✅ Uploaded |"));
+
+  // Missing installers must fail validation but still produce a summary with exit code 0.
+  fs.rmSync(directory, { recursive: true, force: true });
+  fs.mkdirSync(downloaded, { recursive: true });
+  fs.writeFileSync(path.join(downloaded, "Cockpit.Tools_1.2.3_x64-setup.exe"), "installer");
+  const bad = run({ JOB_STATUS: "failure" });
+  assert.notEqual(bad[0].status, 0);
+  assert.equal(bad[2].status, 0, bad[2].stderr);
+  assert.ok(fs.readFileSync(path.join(directory, "summary.md"), "utf8").includes("| Validation bundle | ❌ Incomplete |"));
+});
+
 test("retrying the final package publication republishes only Windows assets", () => {
   const scripts = shellScripts(jobBody("publish-release", "update-homebrew-cask"));
   assert.equal(scripts.length, 1);
