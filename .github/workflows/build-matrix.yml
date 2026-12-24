@@ -254,6 +254,15 @@ jobs:
         shell: pwsh
         run: ./scripts/release/verify-windows-runtime.ps1 -Executable "${{ matrix.executable }}"
 
+      - name: "📦 Upload Windows build artifact"
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v6
+        with:
+          name: cockpit-tools-${{ matrix.target }}-${{ github.sha }}
+          retention-days: 7
+          if-no-files-found: error
+          path: target/${{ matrix.target }}/ci/
+
       - name: "🧾 Publish build summary"
         if: always()
         shell: bash
