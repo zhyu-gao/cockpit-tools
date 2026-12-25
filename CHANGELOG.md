@@ -10,6 +10,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.6.10] - 2026-12-25
+
+### Added
+
+- Built-in `accountBridge` support in remote control: the web client can view usage summaries and request logs and switch the account used by subsequent requests within each chat session. Handled natively by Cockpit, with no separate bridge script or extra device binding required.
+
+### Fixed
+
+- Fixed silent task failure of remote control `wss://` connections and local HTTPS proxy TLS caused by a Rustls panic in `ClientConfig::builder()` when both `ring` and `aws-lc-rs` features are enabled without a default `CryptoProvider`. The `ring` provider is now installed as the process-level default early at startup.
+- Fixed the GitHub Actions Windows package validation job failing to find installers due to the merged artifact directory layout and failing in its summary step when `SHA256SUMS.txt` is absent.
+
 ## [1.6.9] - 2026-12-24
 
 ### Added
