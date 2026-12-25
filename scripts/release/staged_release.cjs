@@ -17,9 +17,9 @@ const gh = (...args) => execFileSync('gh', args, {
 const releaseFields = 'databaseId,tagName,isDraft,isImmutable,assets';
 const view = tag => JSON.parse(gh('release', 'view', tag, '--json', releaseFields));
 const currentTag = () => gh('release', 'view', '--json', 'tagName', '--jq', '.tagName');
-const currentTagOrNull = () => {
+const currentTagOrNull = (runGh = gh) => {
   try {
-    return currentTag();
+    return runGh('release', 'view', '--json', 'tagName', '--jq', '.tagName');
   } catch (error) {
     const message = `${error.stderr || ''}\n${error.message || ''}`;
     if (/release not found|not found/i.test(message)) return null;
@@ -95,9 +95,9 @@ function verifyPublic(version, repo, subset) {
 
 // Seed the previous versions before any builder can publish. Preserve every
 // already completed target when a failed run is restarted.
-async function prepare(tag, repo) {
-  const release = view(tag);
-  const previous = currentTagOrNull();
+async function prepare(tag, repo, runGh = gh, viewRelease = view) {
+  const release = viewRelease(tag);
+  const previous = currentTagOrNull(runGh);
   if (release.isImmutable || (previous && !release.isDraft && previous !== tag) ||
       (previous && release.isDraft && !older(previous.slice(1), tag.slice(1)))) {
     throw Error('Refusing to publish over a different or newer release');
@@ -105,22 +105,29 @@ async function prepare(tag, repo) {
   const directory = 'previous-updaters';
   fs.mkdirSync(directory, { recursive: true });
   if (release.isDraft && previous) {
-    gh('release', 'download', previous, '--pattern', 'latest*.json', '--dir', directory);
-    const base = view(previous);
-    for (const name of manifests) {
-      const file = path.join(directory, name);
-      if (fileDigest(file) !== remoteAsset(base, name)?.digest) throw Error('Invalid previous ' + name);
-      const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-      // A previous release can itself still have a mix of versions.
-      const source = data.version === previous.slice(1) ? base : view('v' + data.version);
-      if (!older(data.version, tag.slice(1))) throw Error('Invalid fallback version');
-      if (name === 'latest.json') validateLegacy(data, data.version, repo, source);
-      else validateManifest(data, name.slice(7, -5), data.version, repo, source);
-    }
-    const missing = manifests.filter(name => !remoteAsset(release, name));
-    if (missing.length) {
-      const { uploadReleaseAssets } = require('./upload_release_assets.cjs');
-      await uploadReleaseAssets(tag, missing.map(name => path.join(directory, name)));
+    const base = viewRelease(previous);
+    // Carry over updater manifests only when the previous release actually has the
+    // full manifest set. Releases published without signed updater manifests (for
+    // example unsigned Windows-only packages) must not fail on `gh release download
+    // --pattern latest*.json`, which exits non-zero when nothing matches.
+    const hasFullManifests = manifests.every(name => Boolean(remoteAsset(base, name)));
+    if (hasFullManifests) {
+      runGh('release', 'download', previous, '--pattern', 'latest*.json', '--dir', directory);
+      for (const name of manifests) {
+        const file = path.join(directory, name);
+        if (fileDigest(file) !== remoteAsset(base, name)?.digest) throw Error('Invalid previous ' + name);
+        const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+        // A previous release can itself still have a mix of versions.
+        const source = data.version === previous.slice(1) ? base : viewRelease('v' + data.version);
+        if (!older(data.version, tag.slice(1))) throw Error('Invalid fallback version');
+        if (name === 'latest.json') validateLegacy(data, data.version, repo, source);
+        else validateManifest(data, name.slice(7, -5), data.version, repo, source);
+      }
+      const missing = manifests.filter(name => !remoteAsset(release, name));
+      if (missing.length) {
+        const { uploadReleaseAssets } = require('./upload_release_assets.cjs');
+        await uploadReleaseAssets(tag, missing.map(name => path.join(directory, name)));
+      }
     }
   }
   fs.appendFileSync(process.env.GITHUB_OUTPUT, 'id=' + release.databaseId + '\n');
@@ -203,5 +210,5 @@ if (require.main === module) main().catch(error => {
 });
 module.exports = {
   releaseFields, assertRelease, validateManifest, validateLegacy, readyTargets, fileDigest,
-  view, remoteAsset, older, readRemote, verifyPublic, manifests,
+  view, remoteAsset, older, readRemote, verifyPublic, manifests, prepare,
 };

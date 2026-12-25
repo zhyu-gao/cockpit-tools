@@ -4,7 +4,7 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const test = require('node:test');
-const { manifests, readyTargets, validateManifest, validateLegacy, fileDigest } = require('./staged_release.cjs');
+const { manifests, readyTargets, validateManifest, validateLegacy, fileDigest, prepare } = require('./staged_release.cjs');
 const { stagedPlan, uploadReleaseAssets } = require('./upload_release_assets.cjs');
 
 const tag = 'v1.6.4';
@@ -138,4 +138,42 @@ test('a failed manifest replacement restores the previous file without reporting
     },
   }), /HTTP 422/);
   assert.deepEqual(calls, [manifest, backup]);
+});
+
+test('prepare skips updater carry-over when the previous release has no latest manifests', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'staged-prepare-'));
+  const prevCwd = process.cwd();
+  const prevOutput = process.env.GITHUB_OUTPUT;
+  process.chdir(dir);
+  process.env.GITHUB_OUTPUT = path.join(dir, 'out.txt');
+  fs.writeFileSync(process.env.GITHUB_OUTPUT, '');
+  t.after(() => {
+    process.chdir(prevCwd);
+    if (prevOutput === undefined) delete process.env.GITHUB_OUTPUT;
+    else process.env.GITHUB_OUTPUT = prevOutput;
+    fs.rmSync(dir, { force: true, recursive: true });
+  });
+
+  const draft = { tagName: tag, databaseId: 77, isDraft: true, isImmutable: false, assets: [] };
+  const prevRelease = { tagName: 'v1.6.3', databaseId: 10, isDraft: false, isImmutable: false,
+    assets: [asset('Cockpit.Tools_1.6.3_x64-setup.exe', 'exe')] };
+  const views = [];
+  const calls = [];
+  const runGh = (...args) => {
+    if (args[1] === 'view' && args.includes('.tagName')) return 'v1.6.3';
+    calls.push(args);
+    throw Error('unexpected gh call: ' + args.join(' '));
+  };
+  const viewRelease = target => {
+    views.push(target || '(latest)');
+    return target === tag ? draft : prevRelease;
+  };
+  await prepare(tag, repo, runGh, viewRelease);
+  assert.deepEqual(calls, [], 'must not run gh release download for non-manifest previous release');
+  assert.ok(fs.existsSync(path.join(dir, 'previous-updaters')));
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'previous-updaters')), []);
+  assert.equal(fs.readFileSync(process.env.GITHUB_OUTPUT, 'utf8'), 'id=77\n');
+
+  // Newer published previous release still refuses overwriting.
+  await assert.rejects(prepare('v1.6.3', repo, runGh, () => ({ ...draft, tagName: 'v1.6.3' })), /Refusing to publish/);
 });
