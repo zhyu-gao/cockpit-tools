@@ -10,6 +10,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.6.11] - 2026-12-25
+
+### Fixed
+
+- Fixed Windows “Check for updates” always querying the upstream `jlcodes99/cockpit-tools` release manifests. The upstream `latest.json` version (1.6.8) was lower than this fork’s version, causing false “up to date” results and a risk of future upstream releases overwriting this fork’s builds. Windows now checks this repository’s GitHub Releases directly.
+
+### Added
+
+- Windows installed builds now download the NSIS package directly from this repository’s Release and perform a silent in-place upgrade and relaunch with real-time download progress (no Tauri signing keys or `latest.json` manifest required). Portable builds link to this repository’s matching portable ZIP.
+
 ## [1.6.10] - 2026-12-25
 
 ### Added

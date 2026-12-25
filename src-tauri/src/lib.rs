@@ -1263,6 +1263,9 @@ pub fn run() {
             commands::update::get_update_runtime_info,
             commands::update::install_linux_update,
             commands::update::relaunch_after_update,
+            commands::update::check_github_release_update,
+            commands::update::download_nsis_update_package,
+            commands::update::install_nsis_update_package_and_exit,
             // Announcement Commands
             commands::announcement::announcement_get_state,
             commands::announcement::announcement_mark_as_read,
