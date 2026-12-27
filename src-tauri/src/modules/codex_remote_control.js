@@ -437,8 +437,9 @@
     try {
       if (typeof withInteractions !== "function") throw new Error("当前桌面版本不支持远程审批");
       prompts = await withInteractions("pending", { threadId });
-    } catch {
-      warning = warning || "暂时无法读取桌面审批，请检查电脑端 Codex";
+    } catch (error) {
+      const detail = String(error?.message || error || "").slice(0, 160);
+      warning = warning || ("暂时无法读取桌面审批" + (detail ? "：" + detail : "，请检查电脑端 Codex"));
     }
     return {
       models,

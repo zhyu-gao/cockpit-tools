@@ -10,6 +10,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.6.12] - 2026-12-27
+
+### Fixed
+
+- Fixed remote-control desktop approval prompts (`getControls`) always returning an empty list with a generic "桌面审批" warning whenever the Codex window was backgrounded, occluded, minimized, or the Windows session was locked: the injected interactions script previously rejected non-visible pages (`document.visibilityState !== "visible"`), even though reading scope state and replying to approvals do not depend on page visibility.
+- Made approval bridge module discovery resilient to Codex desktop updates: hardcoded webpack chunk module IDs (`iDH4`/`Biv6`) broke on newer Codex builds (e.g. `26.1218`), so discovery now keeps legacy IDs as a fast path and safely resolves the context store and request selector from already-loaded modules (without blind function calls) and caches resolved refs per page.
+- `getControls` warnings now include the underlying approval-bridge error detail (instead of being swallowed by an empty `catch`), so remote clients can surface actionable causes.
+
 ## [1.6.11] - 2026-12-25
 
 ### Fixed
