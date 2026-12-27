@@ -10,6 +10,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.6.14] - 2026-12-27
+
+### Added
+
+- Remote control now accepts image attachments (`data:image/...` up to 4 images, 1.5MB each) for `sendMessage`, `createSession`, `steerMessage`, and `queueMessage`, forwarding them as Codex `turn/start` image inputs.
+- Added `renameThread`, `archiveThread`, and `searchSessions` remote commands so mobile clients can rename/archive sessions and search message bodies across sessions.
+
 ## [1.6.13] - 2026-12-27
 
 ### Fixed

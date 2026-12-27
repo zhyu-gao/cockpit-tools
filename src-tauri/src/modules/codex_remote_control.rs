@@ -703,6 +703,9 @@ async fn handle_command(
             "removeQueued" => run_local_operation("removeQueue", &command_params(&command)).await?,
             "replyPrompt" => run_local_operation("replyPrompt", &command_params(&command)).await?,
             "replyAsync" => run_local_operation("replyAsync", &command_params(&command)).await?,
+            "renameThread" => run_local_operation("renameThread", &command_params(&command)).await?,
+            "archiveThread" => run_local_operation("archiveThread", &command_params(&command)).await?,
+            "searchSessions" => run_local_operation("searchSessions", &command_params(&command)).await?,
             "accountBridge" => run_account_bridge(&command).await?,
             _ => return Err("远程操作暂未支持".into()),
         };
@@ -772,6 +775,7 @@ fn command_params(command: &PhoneCommand) -> Value {
         "model": command.model,
         "effort": command.effort,
         "access": command.access,
+        "images": command.images,
     })
 }
 
@@ -806,6 +810,9 @@ fn validate_command(command: &PhoneCommand, config: &RemoteControlConfig) -> Res
             | "replyPrompt"
             | "replyAsync"
             | "accountBridge"
+            | "renameThread"
+            | "archiveThread"
+            | "searchSessions"
     ) {
         return Err("远程操作暂未支持".into());
     }
@@ -826,19 +833,42 @@ fn validate_command(command: &PhoneCommand, config: &RemoteControlConfig) -> Res
             }
         }
     }
-    if command
-        .images
-        .as_ref()
-        .is_some_and(|images| !images.is_empty())
-    {
-        return Err("当前电脑端暂不支持图片".into());
+    if let Some(images) = command.images.as_ref() {
+        if images.len() > 4 || images.iter().any(|value| {
+            !value.starts_with("data:image/png;base64,")
+                && !value.starts_with("data:image/jpeg;base64,")
+                && !value.starts_with("data:image/gif;base64,")
+                && !value.starts_with("data:image/webp;base64,")
+                || value.len() > 2 * 1024 * 1024
+        }) {
+            return Err("图片格式或大小不符合要求（最多 4 张，单张不超过 1.5MB）".into());
+        }
+        if !matches!(
+            command.action.as_str(),
+            "sendMessage" | "createSession" | "steerMessage" | "queueMessage"
+        ) {
+            return Err("当前操作不支持图片附件".into());
+        }
     }
     if matches!(
         command.action.as_str(),
         "sendMessage" | "createSession" | "steerMessage" | "queueMessage" | "replyAsync"
     ) && command.text.as_deref().unwrap_or("").trim().is_empty()
+        && command.images.as_ref().is_none_or(|images| images.is_empty())
     {
         return Err("消息内容不能为空".into());
+    }
+    if command.action == "renameThread" {
+        let name = command.text.as_deref().unwrap_or("").trim();
+        if name.is_empty() || name.chars().count() > 160 {
+            return Err("请输入 1 至 160 字的会话标题".into());
+        }
+    }
+    if command.action == "searchSessions" {
+        let keyword = command.text.as_deref().unwrap_or("").trim();
+        if keyword.is_empty() || keyword.chars().count() > 120 {
+            return Err("请输入 1 至 120 字的搜索内容".into());
+        }
     }
     if command
         .text
@@ -858,6 +888,8 @@ fn validate_command(command: &PhoneCommand, config: &RemoteControlConfig) -> Res
             | "removeQueued"
             | "replyPrompt"
             | "replyAsync"
+            | "renameThread"
+            | "archiveThread"
     ) && command.session_id.as_deref().unwrap_or("").is_empty()
     {
         return Err("会话编号不能为空".into());
@@ -873,6 +905,8 @@ fn validate_command(command: &PhoneCommand, config: &RemoteControlConfig) -> Res
             | "removeQueued"
             | "replyPrompt"
             | "replyAsync"
+            | "renameThread"
+            | "archiveThread"
     ) && !is_local_session_id(command.session_id.as_deref().unwrap_or(""))
     {
         return Err("当前会话类型暂不支持远程操作".into());

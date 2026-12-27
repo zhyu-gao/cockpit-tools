@@ -302,6 +302,13 @@
     return current.thread;
   };
 
+  const imageInput = () => (Array.isArray(params.images) ? params.images : [])
+    .filter(value => typeof value === "string" &&
+      /^data:image\/(png|jpeg|gif|webp);base64,/.test(value) &&
+      value.length <= 2 * 1024 * 1024)
+    .slice(0, 4)
+    .map(url => ({ type: "image", url }));
+
   const startTurn = async request => {
     const threadId = normalizeId(params.sessionId);
     if (!threadId) throw new Error("会话编号无效");
@@ -311,7 +318,7 @@
       threadId,
       clientUserMessageId: params.commandId,
       ...options,
-      input: [{ type: "text", text: params.text, text_elements: [] }],
+      input: [{ type: "text", text: params.text || "", text_elements: [] }, ...imageInput()],
     });
     if (!result?.turn?.id) throw new Error("Codex 未确认消息已受理");
     return { sessionId: `local:${threadId}`, turnId: result.turn.id, acceptedAt: Date.now() };
@@ -331,7 +338,7 @@
       threadId,
       clientUserMessageId: params.commandId,
       ...options,
-      input: [{ type: "text", text: params.text, text_elements: [] }],
+      input: [{ type: "text", text: params.text || "", text_elements: [] }, ...imageInput()],
     });
     if (!turn?.turn?.id) throw new Error("Codex 未确认新会话消息已受理");
     return {
@@ -479,6 +486,71 @@
     return { stoppedAt: Date.now() };
   };
 
+  const renameThread = async request => {
+    const threadId = normalizeId(params.sessionId);
+    if (!threadId) throw new Error("会话编号无效");
+    const name = String(params.text || "").trim();
+    if (!name || name.length > 160) throw new Error("请输入 1 至 160 字的会话标题");
+    await call(request, "thread/name/set", { threadId, name });
+    return { updated: true, sessionId: `local:${threadId}`, title: name };
+  };
+
+  const archiveThread = async request => {
+    const threadId = normalizeId(params.sessionId);
+    if (!threadId) throw new Error("会话编号无效");
+    const current = await call(request, "thread/read", { threadId, includeTurns: false });
+    if (current?.thread?.id !== threadId) throw new Error("会话不存在");
+    if (current.thread.status?.type === "active") throw new Error("会话正在运行，无法归档");
+    await call(request, "thread/archive", { threadId });
+    return { archived: true, sessionId: `local:${threadId}` };
+  };
+
+  const searchSessions = async request => {
+    const keyword = String(params.text || "").trim().toLowerCase();
+    if (!keyword) throw new Error("请输入搜索内容");
+    const threads = (await readThreadList(request)).slice(0, 24);
+    const matches = [];
+    for (const thread of threads) {
+      if (matches.length >= 30) break;
+      const threadId = String(thread?.id || "");
+      if (!threadId) continue;
+      const title = String(thread?.name || thread?.preview || "未命名会话").slice(0, 1000);
+      let cursor = null;
+      let found = 0;
+      for (let pageNo = 0; pageNo < 3 && found < 3; pageNo++) {
+        const page = await call(request, "thread/items/list", {
+          threadId,
+          cursor,
+          sortDirection: "desc",
+          limit: 32,
+        });
+        const rows = Array.isArray(page?.data) ? page.data : [];
+        for (const row of rows) {
+          const item = row?.item || {};
+          const raw = item.type === "agentMessage"
+            ? text(item.text)
+            : item.type === "userMessage" ? text(item.content) : "";
+          const lower = raw.toLowerCase();
+          const at = lower.indexOf(keyword);
+          if (at >= 0) {
+            const start = Math.max(0, at - 40);
+            const end = Math.min(raw.length, at + keyword.length + 80);
+            matches.push({
+              sessionId: `local:${threadId}`,
+              title,
+              snippet: (start > 0 ? "…" : "") + raw.slice(start, end).replace(/\s+/g, " ") + (end < raw.length ? "…" : ""),
+            });
+            found++;
+            if (found >= 3) break;
+          }
+        }
+        cursor = page?.nextCursor || null;
+        if (!cursor) break;
+      }
+    }
+    return { matches, searched: threads.length };
+  };
+
   return withRpc("cockpit_remote", async request => {
     if (operation === "snapshot") return snapshot(request);
     if (operation === "session") return readSession(request);
@@ -491,6 +563,9 @@
     if (operation === "removeQueue") return controlTurn(request, "removeQueue");
     if (operation === "replyPrompt") return replyPrompt();
     if (operation === "replyAsync") return controlTurn(request, "steer");
+    if (operation === "renameThread") return renameThread(request);
+    if (operation === "archiveThread") return archiveThread(request);
+    if (operation === "searchSessions") return searchSessions(request);
     if (operation === "open") return { opened: true };
     throw new Error(`不支持的远程操作: ${operation}`);
   });
