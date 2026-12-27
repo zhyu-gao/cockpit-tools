@@ -10,6 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.6.13] - 2026-12-27
+
+### Fixed
+
+- Fixed approval selector resolution failing for threads that are not currently loaded in the desktop window's scope (`context.scope.get` legitimately returns `null` for unloaded threads): `null` is now accepted as a valid empty state (distinct from exceptions, which return a dedicated sentinel), so polling different sessions in sequence no longer throws "当前桌面版本不支持远程审批".
+
 ## [1.6.12] - 2026-12-27
 
 ### Fixed

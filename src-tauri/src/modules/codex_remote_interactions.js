@@ -21,8 +21,9 @@
   const isContext = value => !!value && typeof value === "object" &&
     value.scope && typeof value.scope.get === "function" &&
     typeof value.getManagerForHost === "function";
-  const isRequestsState = state => !!state && typeof state === "object" &&
-    Array.isArray(state.requests);
+  const READ_ERROR = Object.freeze({ __codexReadError: true });
+  const isRequestsState = state => state !== READ_ERROR &&
+    (state == null || (typeof state === "object" && Array.isArray(state.requests)));
   const isBareVarGetter = value => {
     if (typeof value !== "function" || value.length !== 0) return false;
     const src = Function.prototype.toString.call(value).replace(/\s+/g, "");
@@ -31,7 +32,7 @@
   };
   const readScope = (context, selector, targetThreadId) => {
     try { return context.scope.get(selector, { hostId: "local", threadId: targetThreadId }); }
-    catch { return undefined; }
+    catch { return READ_ERROR; }
   };
   const readCachedExport = (rt, moduleId, key) => {
     try { return rt?.c[moduleId]?.exports?.[key]; }
@@ -146,7 +147,7 @@
         const v = readCachedExport(runtimes[cand.rtIndex], cand.moduleId, cand.key);
         if (!v || typeof v !== "object") continue;
         const st = readScope(context, v, threadId);
-        if (isRequestsState(st) && "pendingRequest" in st) {
+        if (isRequestsState(st) && (st == null || "pendingRequest" in st)) {
           selector = v;
           if (ctxRef) resolvedRef = { ...ctxRef, selModuleId: cand.moduleId, selKey: cand.key };
           break;
@@ -174,7 +175,8 @@
 
   if (!context || !selector) throw new Error("当前桌面版本不支持远程审批");
 
-  const state = readScope(context, selector, threadId);
+  const rawState = readScope(context, selector, threadId);
+  const state = rawState === READ_ERROR ? {} : rawState;
   if (state != null && !Array.isArray(state.requests)) {
     throw new Error("当前桌面版本无法读取审批状态");
   }
