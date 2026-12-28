@@ -10,6 +10,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-28
+
+### Added
+
+- Fork release based on upstream Cockpit v1.7.1: includes the Classic/Modern layout switch, customizable More shortcuts and all v1.7.x fixes.
+- Built-in Codex remote control restored on top of v1.7.1: approval bridge with dynamic selector discovery, account bridge for usage, request logs and account switching, image attachments, session rename/archive and cross-session full-text search.
+
+### Changed
+
+- Remote control settings are now a dedicated panel under Settings → Network, alongside API Service and proxy settings.
+- Windows builds keep checking this fork's GitHub Releases for updates, with silent NSIS in-place upgrades.
+
 ## [1.7.1] - 2026-12-27
 
 ### Added
