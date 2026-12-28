@@ -87,6 +87,7 @@ static RUNTIME: LazyLock<Mutex<Option<Runtime>>> = LazyLock::new(|| Mutex::new(N
 struct RemoteLink {
     cipher: Cipher,
     session_id: Option<String>,
+    last_snapshot_hash: Option<String>,
 }
 
 struct Cipher {
@@ -456,13 +457,13 @@ async fn connect_once(
         .map_err(|error| format!("发送远程网关认证失败: {error}"))?;
 
     let mut links = HashMap::<String, RemoteLink>::new();
-    let mut ticker = interval(Duration::from_secs(5));
+    let mut ticker = interval(Duration::from_secs(8));
     loop {
         tokio::select! {
             _ = stop_rx.changed() => return Ok(()),
             _ = ticker.tick() => {
                 if !links.is_empty() {
-                    if let Err(error) = sync_snapshot(&mut socket, &mut links, config, status).await {
+                    if let Err(error) = sync_snapshot(&mut socket, &mut links, config, status, false, false).await {
                         crate::modules::logger::log_warn(&format!("[Codex Remote] 同步项目失败: {error}"));
                     }
                     if let Err(error) = poll_sessions(&mut socket, &mut links, config).await {
@@ -554,6 +555,7 @@ async fn handle_frame(
                 RemoteLink {
                     cipher,
                     session_id: None,
+                    last_snapshot_hash: None,
                 },
             );
             socket
@@ -569,7 +571,7 @@ async fn handle_frame(
                 ))
                 .await
                 .map_err(|error| format!("发送远程握手响应失败: {error}"))?;
-            if let Err(error) = sync_snapshot(socket, links, config, status).await {
+            if let Err(error) = sync_snapshot(socket, links, config, status, false, false).await {
                 crate::modules::logger::log_warn(&format!(
                     "[Codex Remote] Codex 桌面实例暂不可用: {error}"
                 ));
@@ -587,7 +589,7 @@ async fn handle_frame(
                 link.cipher.open(&frame)?
             };
             if message.get("type").and_then(Value::as_str) == Some("phone.refresh") {
-                if let Err(error) = sync_snapshot(socket, links, config, status).await {
+                if let Err(error) = sync_snapshot(socket, links, config, status, true, true).await {
                     crate::modules::logger::log_warn(&format!(
                         "[Codex Remote] 刷新项目失败: {error}"
                     ));
@@ -656,7 +658,7 @@ async fn handle_command(
     let operation: Result<Value, String> = async {
         let result = match command.action.as_str() {
             "openProject" => {
-                sync_snapshot(socket, links, config, status).await?;
+                sync_snapshot(socket, links, config, status, true, true).await?;
                 json!({ "opened": true })
             }
             "openSession" | "getSession" => {
@@ -1021,9 +1023,30 @@ async fn sync_snapshot(
     links: &mut HashMap<String, RemoteLink>,
     config: &RemoteControlConfig,
     _status: &Arc<Mutex<RuntimeStatus>>,
+    force_eval: bool,
+    force_send: bool,
 ) -> Result<(), String> {
-    let snapshot =
-        run_local_operation("snapshot", &json!({ "instanceId": DEFAULT_INSTANCE_ID })).await?;
+    let snapshot = run_local_operation(
+        "snapshot",
+        &json!({ "instanceId": DEFAULT_INSTANCE_ID, "force": force_eval }),
+    )
+    .await?;
+    let projects = snapshot.get("projects").cloned().unwrap_or_else(|| json!([]));
+    let recent = snapshot.get("recent").cloned().unwrap_or_else(|| json!([]));
+    let recent_unavailable = snapshot
+        .get("recentUnavailable")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let signature_bytes = serde_json::to_vec(&json!({
+        "projects": &projects,
+        "recent": &recent,
+        "recentUnavailable": recent_unavailable,
+    }))
+    .unwrap_or_default();
+    let signature: String = Sha256::digest(&signature_bytes)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
     let packet = json!({
         "version": PROTOCOL_VERSION,
         "type": "agent.snapshot",
@@ -1038,15 +1061,15 @@ async fn sync_snapshot(
             "accountBridge": true
         },
         "updatedAt": chrono::Utc::now().timestamp_millis(),
-        "projects": snapshot.get("projects").cloned().unwrap_or_else(|| json!([])),
-        "recent": snapshot.get("recent").cloned().unwrap_or_else(|| json!([])),
-        "recentUnavailable": snapshot
-            .get("recentUnavailable")
-            .and_then(Value::as_bool)
-            .unwrap_or(false),
+        "projects": projects,
+        "recent": recent,
+        "recentUnavailable": recent_unavailable,
     });
     for link in links.values_mut() {
-        send_box(socket, link, packet.clone()).await?;
+        if force_send || link.last_snapshot_hash.as_deref() != Some(signature.as_str()) {
+            send_box(socket, link, packet.clone()).await?;
+            link.last_snapshot_hash = Some(signature.clone());
+        }
     }
     Ok(())
 }

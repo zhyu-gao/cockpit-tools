@@ -25,10 +25,11 @@
     return value > 100000000000 ? value : value * 1000;
   };
 
-  const readPaged = async (request, method, base) => {
+  const readPaged = async (request, method, base, maxPages = Infinity) => {
     const rows = [];
     const cursors = new Set();
     let cursor = null;
+    let pages = 0;
     do {
       if (cursors.has(cursor)) throw new Error(`Codex ${method} 分页没有前进`);
       cursors.add(cursor);
@@ -36,20 +37,21 @@
       if (!Array.isArray(result?.data)) throw new Error(`Codex ${method} 返回了无效列表`);
       rows.push(...result.data);
       cursor = result.nextCursor || null;
-    } while (cursor);
+      pages++;
+    } while (cursor && pages < maxPages);
     return rows;
   };
 
   const readProjectList = request => readPaged(request, "project/list", {});
 
-  const readThreadList = request => readPaged(request, "thread/list", {
+  const readThreadList = (request, maxPages = Infinity) => readPaged(request, "thread/list", {
     sortKey: "updated_at",
     sortDirection: "desc",
     archived: false,
     currentAccountOnly: true,
     modelProviders: [],
     useStateDbOnly: true,
-  });
+  }, maxPages);
 
   const modelList = async request => {
     const rows = await readPaged(request, "model/list", { includeHidden: false });
@@ -142,8 +144,23 @@
     sessions: [],
   });
 
+  const SNAPSHOT_CACHE_KEY = "__codexRemoteSnapshotCache";
+  const SNAPSHOT_CACHE_TTL_MS = 12000;
+  const SNAPSHOT_THREAD_MAX_PAGES = 3;
+
+  const invalidateSnapshotCache = () => {
+    delete globalThis[SNAPSHOT_CACHE_KEY];
+  };
+
   const snapshot = async request => {
-    const [projects, threads] = await Promise.all([readProjectList(request), readThreadList(request)]);
+    const cached = globalThis[SNAPSHOT_CACHE_KEY];
+    if (!params.force && cached && Date.now() - cached.at < SNAPSHOT_CACHE_TTL_MS) {
+      return { ...cached.value, instanceId: params.instanceId };
+    }
+    const [projects, threads] = await Promise.all([
+      readProjectList(request),
+      readThreadList(request, SNAPSHOT_THREAD_MAX_PAGES),
+    ]);
     const views = new Map();
     for (const project of projects) {
       const view = projectView(project);
@@ -166,7 +183,7 @@
       if (!id) continue;
       view.sessions.push({
         id: `local:${id}`,
-        title: String(thread?.name || thread?.preview || "未命名会话").slice(0, 1000),
+        title: String(thread?.name || thread?.preview || "未命名会话").slice(0, 160),
         running: thread?.status?.type === "active",
         updatedAt: normalizeTime(thread?.updatedAt),
       });
@@ -175,12 +192,14 @@
       ...session,
       projectName: project.name,
     }))).sort((left, right) => right.updatedAt - left.updatedAt).slice(0, 100);
-    return {
+    const result = {
       instanceId: params.instanceId,
       projects: [...views.values()].filter(project => project.id),
       recent,
       recentUnavailable: false,
     };
+    globalThis[SNAPSHOT_CACHE_KEY] = { at: Date.now(), value: result };
+    return result;
   };
 
   const parseCursor = raw => {
@@ -508,7 +527,7 @@
   const searchSessions = async request => {
     const keyword = String(params.text || "").trim().toLowerCase();
     if (!keyword) throw new Error("请输入搜索内容");
-    const threads = (await readThreadList(request)).slice(0, 24);
+    const threads = (await readThreadList(request, 1)).slice(0, 24);
     const matches = [];
     for (const thread of threads) {
       if (matches.length >= 30) break;
@@ -554,17 +573,17 @@
   return withRpc("cockpit_remote", async request => {
     if (operation === "snapshot") return snapshot(request);
     if (operation === "session") return readSession(request);
-    if (operation === "send") return startTurn(request);
-    if (operation === "create") return createSession(request);
-    if (operation === "stop") return stopTurn(request);
+    if (operation === "send") { invalidateSnapshotCache(); return startTurn(request); }
+    if (operation === "create") { invalidateSnapshotCache(); return createSession(request); }
+    if (operation === "stop") { invalidateSnapshotCache(); return stopTurn(request); }
     if (operation === "controls") return controls(request);
     if (operation === "steer") return controlTurn(request, "steer");
     if (operation === "queue") return controlTurn(request, "queue");
     if (operation === "removeQueue") return controlTurn(request, "removeQueue");
     if (operation === "replyPrompt") return replyPrompt();
     if (operation === "replyAsync") return controlTurn(request, "steer");
-    if (operation === "renameThread") return renameThread(request);
-    if (operation === "archiveThread") return archiveThread(request);
+    if (operation === "renameThread") { invalidateSnapshotCache(); return renameThread(request); }
+    if (operation === "archiveThread") { invalidateSnapshotCache(); return archiveThread(request); }
     if (operation === "searchSessions") return searchSessions(request);
     if (operation === "open") return { opened: true };
     throw new Error(`不支持的远程操作: ${operation}`);

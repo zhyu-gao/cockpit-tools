@@ -10,6 +10,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.7.3] - 2026-12-28
+
+### Changed
+
+- Improved Codex remote control session list latency: cached `appServerManagers` in `session_rpc.js` (auto-invalidating on connection failure), capped `snapshot` thread paging to the 3 most recent pages (up to 300 threads) and `searchSessions` to the first page, tightened snapshot titles to 160 chars, and added a 12-second snapshot cache invalidated on mutations or forced refresh.
+- Added per-link SHA-256 snapshot deduplication in `codex_remote_control.rs` so unchanged snapshots are skipped on periodic syncs while explicit `phone.refresh` and `openProject` still force fresh delivery; relaxed periodic snapshot interval from 5s to 8s.
+
 ## [1.7.2] - 2026-12-28
 
 ### Added

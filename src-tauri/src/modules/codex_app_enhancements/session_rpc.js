@@ -2,7 +2,9 @@
 // another transport: a missing reply does not mean the turn was rejected.
 (async (source, run, { coalesce } = {}) => {
   const priority = source === "cockpit_idle_probe" ? "background" : "interactive";
-  async function managersForDesktop() {
+  const MANAGERS_CACHE_KEY = "__cockpitAppServerManagers";
+  async function managersForDesktop(forceRefresh = false) {
+    if (!forceRefresh && window[MANAGERS_CACHE_KEY]?.open) return window[MANAGERS_CACHE_KEY];
     const scripts = [...document.scripts].map(script => script.src)
       .filter(url => /^app:\/\/-\/assets\/\d+\.[a-f0-9]+\.js$/.test(url));
     const entries = await Promise.allSettled(scripts.map(url => import(url)));
@@ -13,10 +15,14 @@
         const exports = runtime.c[id]?.exports;
         if (exports && Object.hasOwn(exports, "appServices") && Object.hasOwn(exports, "setAppServices") &&
             typeof runtime.m[id] === "function" && Function.prototype.toString.call(runtime.m[id]).includes("setAppServices")) {
-          return exports.appServices?.appServerManagers;
+          const managers = exports.appServices?.appServerManagers;
+          if (managers?.open) window[MANAGERS_CACHE_KEY] = managers;
+          return managers;
         }
       }
     }
+    delete window[MANAGERS_CACHE_KEY];
+    return null;
   }
 
   function legacy(method, params, timeoutMs = 3500) {
@@ -65,12 +71,22 @@
 
   let manager;
   try {
-    const managers = await managersForDesktop();
+    let usedCache = Boolean(window[MANAGERS_CACHE_KEY]?.open);
+    let managers = await managersForDesktop(false);
     if (!managers) return await execute(legacy, false);
-    const connection = await managers.open("local");
+    let connection = await managers.open("local");
+    if (connection?.status !== "ready" && usedCache) {
+      delete window[MANAGERS_CACHE_KEY];
+      managers = await managersForDesktop(true);
+      if (!managers) return await execute(legacy, false);
+      connection = await managers.open("local");
+    }
     if (connection?.status !== "ready") return null;
     manager = connection.manager;
-    if (typeof manager?.sendRequest !== "function") return null;
+    if (typeof manager?.sendRequest !== "function") {
+      delete window[MANAGERS_CACHE_KEY];
+      return null;
+    }
     return await execute(async (method, params, timeoutMs = 3500) => {
       let timer;
       try {
