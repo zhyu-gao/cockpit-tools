@@ -708,6 +708,7 @@ async fn handle_command(
             "renameThread" => run_local_operation("renameThread", &command_params(&command)).await?,
             "archiveThread" => run_local_operation("archiveThread", &command_params(&command)).await?,
             "searchSessions" => run_local_operation("searchSessions", &command_params(&command)).await?,
+            "getPrediction" => run_local_operation("prediction", &command_params(&command)).await?,
             "accountBridge" => run_account_bridge(&command).await?,
             _ => return Err("远程操作暂未支持".into()),
         };
@@ -815,6 +816,7 @@ fn validate_command(command: &PhoneCommand, config: &RemoteControlConfig) -> Res
             | "renameThread"
             | "archiveThread"
             | "searchSessions"
+            | "getPrediction"
     ) {
         return Err("远程操作暂未支持".into());
     }
@@ -892,6 +894,7 @@ fn validate_command(command: &PhoneCommand, config: &RemoteControlConfig) -> Res
             | "replyAsync"
             | "renameThread"
             | "archiveThread"
+            | "getPrediction"
     ) && command.session_id.as_deref().unwrap_or("").is_empty()
     {
         return Err("会话编号不能为空".into());
@@ -909,6 +912,7 @@ fn validate_command(command: &PhoneCommand, config: &RemoteControlConfig) -> Res
             | "replyAsync"
             | "renameThread"
             | "archiveThread"
+            | "getPrediction"
     ) && !is_local_session_id(command.session_id.as_deref().unwrap_or(""))
     {
         return Err("当前会话类型暂不支持远程操作".into());

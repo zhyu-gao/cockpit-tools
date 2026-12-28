@@ -10,6 +10,12 @@
 
 ## [Unreleased]
 
+## [1.7.4] - 2026-12-28
+
+### 新增
+
+- 远程控制新增 `getPrediction` action，复用本地 `thread/sample` RPC 为手机端提供回合结束后的下一句推荐提示（严格 JSON 校验、14 秒超时、按 `(threadId, turnId)` 内存缓存最多 64 条，仅在空闲非 `plan` 会话触发）。
+
 ## [1.7.3] - 2026-12-28
 
 ### 优化

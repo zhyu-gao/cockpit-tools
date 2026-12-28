@@ -10,6 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.7.4] - 2026-12-28
+
+### Added
+
+- Exposed `getPrediction` remote control action backed by the local `thread/sample` RPC so mobile clients can display next-message composer suggestions after completed idle turns, with strict JSON validation, 14s timeout, and per-`(threadId, turnId)` caching (max 64 entries).
+
 ## [1.7.3] - 2026-12-28
 
 ### Changed
