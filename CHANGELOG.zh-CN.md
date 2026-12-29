@@ -10,6 +10,12 @@
 
 ## [Unreleased]
 
+## [1.7.5] - 2026-12-29
+
+### 修复
+
+- 修复手机端任务完成与审批弹窗漏通知问题：将快照缓存 TTL 由 12 秒调整为 4 秒、周期同步间隔由 8 秒调整为 6 秒（确保每次轮询都拉取最新状态，SHA-256 去重仍保留）；在快照中并行调用 `thread/loaded/list` + `thread/read` 读取内存实时运行状态（异常自动回退 `thread/list`）；在 `sendMessage` / `createSession` / `stopRun` 回执后立即触发一次 `sync_snapshot`；`codex_remote_interactions.js` 的 `threadId` 改为忽略大小写匹配。
+
 ## [1.7.4] - 2026-12-28
 
 ### 新增

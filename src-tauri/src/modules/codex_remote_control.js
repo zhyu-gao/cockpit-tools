@@ -145,11 +145,47 @@
   });
 
   const SNAPSHOT_CACHE_KEY = "__codexRemoteSnapshotCache";
-  const SNAPSHOT_CACHE_TTL_MS = 12000;
+  const SNAPSHOT_CACHE_TTL_MS = 4000;
   const SNAPSHOT_THREAD_MAX_PAGES = 3;
 
   const invalidateSnapshotCache = () => {
     delete globalThis[SNAPSHOT_CACHE_KEY];
+  };
+
+  const readLiveStatuses = async request => {
+    const statuses = new Map();
+    try {
+      const ids = [];
+      const visited = new Set();
+      let cursor = null;
+      do {
+        if (visited.has(cursor)) break;
+        visited.add(cursor);
+        const page = await call(request, "thread/loaded/list", { cursor, limit: 100 }, 5000);
+        if (!Array.isArray(page?.data)) break;
+        for (const id of page.data) {
+          if (typeof id === "string" && id && ids.length < 64) ids.push(id);
+        }
+        cursor = page?.nextCursor || null;
+      } while (cursor && ids.length < 64);
+      for (let i = 0; i < ids.length; i += 8) {
+        const batch = ids.slice(i, i + 8);
+        const results = await Promise.all(
+          batch.map(threadId =>
+            call(request, "thread/read", { threadId, includeTurns: false }, 4000).catch(() => null),
+          ),
+        );
+        for (const [idx, res] of results.entries()) {
+          const t = res?.thread;
+          if (t?.id === batch[idx] && typeof t?.status?.type === "string") {
+            statuses.set(t.id, t.status.type);
+          }
+        }
+      }
+    } catch {
+      // Fall back to thread/list status when thread/loaded/list is unavailable.
+    }
+    return statuses;
   };
 
   const snapshot = async request => {
@@ -157,9 +193,10 @@
     if (!params.force && cached && Date.now() - cached.at < SNAPSHOT_CACHE_TTL_MS) {
       return { ...cached.value, instanceId: params.instanceId };
     }
-    const [projects, threads] = await Promise.all([
+    const [projects, threads, liveStatuses] = await Promise.all([
       readProjectList(request),
       readThreadList(request, SNAPSHOT_THREAD_MAX_PAGES),
+      readLiveStatuses(request),
     ]);
     const views = new Map();
     for (const project of projects) {
@@ -181,10 +218,14 @@
       }
       const id = String(thread?.id || "");
       if (!id) continue;
+      const liveType = liveStatuses.get(id);
+      const isRunning = typeof liveType === "string"
+        ? liveType === "active"
+        : thread?.status?.type === "active";
       view.sessions.push({
         id: `local:${id}`,
         title: String(thread?.name || thread?.preview || "未命名会话").slice(0, 160),
-        running: thread?.status?.type === "active",
+        running: isRunning,
         updatedAt: normalizeTime(thread?.updatedAt),
       });
     }

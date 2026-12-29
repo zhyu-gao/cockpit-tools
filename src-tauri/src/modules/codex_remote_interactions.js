@@ -186,8 +186,10 @@
     ["item/permissions/requestApproval", "permissions"],
     ["item/tool/requestUserInput", "questions"],
   ]);
+  const targetThreadLower = threadId.toLowerCase();
   const requests = (state?.requests || [])
-    .filter(request => request?.params?.threadId === threadId &&
+    .filter(request => typeof request?.params?.threadId === "string" &&
+      request.params.threadId.toLowerCase() === targetThreadLower &&
       !request.completed && methods.has(request.method))
     .map(({ id, method, params: requestParams }) => ({ id, method, params: requestParams }));
 

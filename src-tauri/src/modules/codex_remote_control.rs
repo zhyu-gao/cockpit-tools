@@ -457,7 +457,7 @@ async fn connect_once(
         .map_err(|error| format!("发送远程网关认证失败: {error}"))?;
 
     let mut links = HashMap::<String, RemoteLink>::new();
-    let mut ticker = interval(Duration::from_secs(8));
+    let mut ticker = interval(Duration::from_secs(6));
     loop {
         tokio::select! {
             _ = stop_rx.changed() => return Ok(()),
@@ -748,6 +748,16 @@ async fn handle_command(
     .await?;
     if let Some(session) = session {
         send_session(socket, links, peer, config, command.command_id, session).await?;
+    }
+    if matches!(
+        command.action.as_str(),
+        "sendMessage" | "createSession" | "stopRun"
+    ) {
+        if let Err(error) = sync_snapshot(socket, links, config, status, true, false).await {
+            crate::modules::logger::log_warn(&format!(
+                "[Codex Remote] 同步会话状态失败: {error}"
+            ));
+        }
     }
     Ok(())
 }

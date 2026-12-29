@@ -10,6 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.7.5] - 2026-12-29
+
+### Fixed
+
+- Fixed missed mobile task completion and approval notifications: lowered snapshot cache TTL from 12s to 4s and periodic sync interval from 8s to 6s so every tick fetches fresh status, added parallel `thread/loaded/list` + `thread/read` live status checks (falling back to `thread/list`), immediately pushed snapshots after `sendMessage` / `createSession` / `stopRun`, and matched `threadId` case-insensitively in `codex_remote_interactions.js`.
+
 ## [1.7.4] - 2026-12-28
 
 ### Added
