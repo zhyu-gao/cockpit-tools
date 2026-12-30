@@ -111,7 +111,7 @@ const CONFIGS: Record<PlatformOverviewHeaderId, PlatformOverviewConfig> = {
     overviewIcon: <KiroIcon className="tab-icon" />,
   },
   cursor: {
-    platformLabel: 'Cursor',
+    platformLabel: 'Grok Build',
     overviewIcon: <CursorIcon className="tab-icon" />,
   },
   grok: {
@@ -123,7 +123,7 @@ const CONFIGS: Record<PlatformOverviewHeaderId, PlatformOverviewConfig> = {
     overviewIcon: <CodebuddyIcon className="tab-icon" />,
   },
   codebuddy_cn: {
-    platformLabel: 'CodeBuddy CN',
+    platformLabel: 'WorkBuddy Code CN',
     overviewIcon: <CodebuddyIcon className="tab-icon" />,
   },
   qoder: {

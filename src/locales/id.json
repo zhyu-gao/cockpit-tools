@@ -113,23 +113,19 @@
     "transport": "Koneksi WebSocket",
     "hint": "Jika balasan baru muncul setelah koneksi ulang 1/5 hingga 5/5, coba matikan untuk memakai aliran HTTP.",
     "target": "Berlaku untuk {{name}}",
-    "title": "Pulihkan setelan awal",
-    "description": "Atur ulang config.toml tanpa menghapus login atau obrolan. Hanya cadangan lokal terbaru yang disimpan.",
-    "backup": "Terakhir diatur ulang {{time}}",
-    "undo": "Urungkan",
-    "reset": "Atur ulang",
-    "enable": "Aktifkan WebSocket",
-    "disable": "Matikan WebSocket",
-    "resetConfirm": "Setelan khusus termasuk MCP dan model akan dihapus. Layanan tertaut akan diatur kembali saat mulai. Simpan pekerjaan Anda.",
-    "undoConfirm": "Cadangan terakhir akan mengganti config.toml. Perubahan setelahnya akan hilang.",
-    "enableConfirm": "Izinkan WebSocket dan pulihkan koneksi bawaan akun resmi. Simpan pekerjaan Anda.",
-    "disableConfirm": "Akun resmi akan memakai profil HTTPS terpisah. Beberapa obrolan mungkin tersembunyi. Simpan pekerjaan Anda.",
-    "restart": "Terapkan dan mulai ulang",
-    "prepare": "Siapkan CLI",
-    "saved": "Setelan diterapkan.",
+    "delete": "Hapus konfigurasi",
+    "deleteTitle": "Hapus konfigurasi?",
+    "description": "Cadangkan lalu hapus config.toml. Data masuk dan percakapan tetap tersimpan. Hanya cadangan terakhir yang disimpan.",
+    "backup": "Terakhir dihapus {{time}}",
+    "undo": "Urungkan penghapusan",
+    "deleteConfirm": "Pengaturan model, MCP, dan WebSocket akan dihapus. Codex akan menyiapkan konfigurasi sendiri saat dibuka lagi. Layanan API dan penyedia khusus mungkin tidak tersedia untuk sementara.",
+    "undoConfirm": "Cadangan akan menimpa config.toml. Pengaturan baru akan hilang dan cadangan akan dihapus setelah pemulihan.",
+    "deletedNotice": "Konfigurasi dihapus. Pilih “{{action}}” agar Codex menyiapkan konfigurasi.",
+    "invalid": "Pengaturan koneksi tidak dikenali. Periksa config.toml.",
+    "restartNotice": "Pengaturan WebSocket berlaku setelah Codex dimulai ulang. Pilih “{{action}}” saat Anda siap.",
+    "configNotice": "Konfigurasi diperbarui. Perubahan berlaku setelah Codex dimulai ulang. Pilih “{{action}}” saat Anda siap.",
     "changed": "Setelan berubah. Periksa lalu coba lagi.",
-    "conflict": "Nama penyedia HTTP sudah digunakan.",
-    "invalid": "Koneksi tidak dikenali. Periksa atau atur ulang config.toml."
+    "conflict": "Nama penyedia HTTP sudah digunakan."
   },
   "switchNotice": {
     "label": "Notifikasi peralihan",
@@ -1116,7 +1112,7 @@
         "manualCallbackLabel": "URL callback manual",
         "manualCallbackPlaceholder": "Tempel URL callback lengkap, contoh: http://localhost:1455/auth/callback?code=...&state=...",
         "devtoolsLogin": "Masuk dengan alat pengembang WeChat",
-        "devtoolsDesc": "Pindai kode QR dengan WeChat dan konfirmasi proses masuk untuk menambahkan akun CodeBuddy CN."
+        "devtoolsDesc": "Pindai kode QR dengan WeChat dan konfirmasi proses masuk untuk menambahkan akun WorkBuddy Code CN."
       },
       "refreshAll": "Segarkan Semua",
       "accountListFailed": "Daftar akun tidak dapat dimuat",
@@ -1452,6 +1448,8 @@
       "settings": "Setelan"
     },
     "gemini": "Gemini",
+    "workbuddy": "WorkBuddy",
+    "cursor": "Grok Build",
     "workbuddyAi": "WorkBuddy AI",
     "overview": "Antigravity IDE​",
     "accounts": "Akun",
@@ -1483,7 +1481,7 @@
     "traeSolo": "TraeWork",
     "traeCn": "Trae CN​",
     "traeSoloCn": "TraeWork CN",
-    "codebuddyCn": "CodeBuddy CN​",
+    "codebuddyCn": "WorkBuddy Code CN",
     "minimaxcode": "MiniMax Code",
     "switchClassicLayoutEntry": "Beralih ke tata letak klasik",
     "switchClassicLayoutTitle": "Beralih ke tata letak bilah sisi klasik",
@@ -2228,14 +2226,14 @@
       "currentAccountRefreshRequiresAutoRefresh": "Aktifkan terlebih dahulu \"Penyegaran Kuota Otomatis\" untuk mengatur penyegaran akun saat ini.",
       "currentAccountRefreshManagedByQuotaCapsule": "Indikator kuota memperbarui secara langsung. Penyegaran latar belakang dilanjutkan saat sinkronisasi berhenti.",
       "currentAccountRefreshQuotaCapsuleActiveDisabledFallback": "Pembaruan langsung aktif melalui indikator kuota. Aktifkan \"Penyegaran Kuota Otomatis\" hanya jika Anda menginginkan polling cadangan di latar belakang saat terputus.",
-      "codebuddyCnAppPath": "Path Aplikasi CodeBuddy CN",
+      "codebuddyCnAppPath": "Path Aplikasi WorkBuddy Code CN",
       "codebuddyCnAppPathDesc": "Kosongkan untuk menggunakan path default",
       "codebuddyCnAppPathPlaceholder": "Path default",
-      "codebuddyCnAutoRefresh": "Auto Refresh Kuota CodeBuddy CN",
+      "codebuddyCnAutoRefresh": "Auto Refresh Kuota WorkBuddy Code CN",
       "codebuddyCnAutoRefreshDesc": "Frekuensi auto-refresh di latar belakang",
       "codebuddyCnPathReset": "Reset ke Default",
       "codebuddyCnPathSelect": "Pilih",
-      "codebuddyCnSettingsTitle": "Pengaturan CodeBuddy CN",
+      "codebuddyCnSettingsTitle": "Pengaturan WorkBuddy Code CN",
       "zcodeAppPath": "Jalur peluncuran ZCode",
       "zcodeAppPathDesc": "Kosongkan untuk memakai jalur bawaan",
       "qoderAppPath": "Path Aplikasi Qoder",
@@ -2346,6 +2344,8 @@
         "quotaCompatDesc": "Pengiriman teks tetap tersedia di layanan API dan instans kunci API yang ditautkan ke OAuth setelah dialihkan oleh Cockpit. Batas penggunaan penyedia dan gambar tetap berlaku. Sakelar ini berlaku untuk konfigurasi manual OAuth dan API eksternal.",
         "configFailed": "Gagal membaca atau menyimpan pengaturan: {{error}}",
         "predictions": {
+          "ssh": "Proyek SSH",
+          "sshHint": "Kanal API harus diizinkan. Saran menggunakan konteks dan model percakapan jarak jauh serta memakai kuota tambahan.",
           "subscription": "Langganan ChatGPT",
           "api": "Penyedia API",
           "member": "Prediksi Tab",
@@ -2399,12 +2399,14 @@
       "saveFailed": "Penyimpanan gagal: {{error}}",
       "reportTitle": "Layanan Kueri Web",
       "reportService": "Layanan Laporan HTTP",
+      "reportAllowLan": "Izinkan akses LAN",
+      "reportAllowLanDesc": "Jika nonaktif, hanya perangkat ini. Jika aktif, semua antarmuka IPv4 menggunakan HTTP tanpa enkripsi.",
       "reportServiceDesc": "Layanan berjalan setelah disimpan dan saat aplikasi dibuka lagi. Akses memerlukan token.",
       "reportPort": "Port Laporan",
       "reportPortDesc": "Port bawaan {{port}}. Perubahan berlaku saat disimpan.",
       "reportToken": "Token Akses",
       "reportTokenDesc": "Diperlukan saat meminta /report, jaga kerahasiaannya",
-      "reportTokenRequired": "Token akses tidak boleh kosong saat layanan laporan diaktifkan.",
+      "reportTokenRequired": "Masukkan token akses selain nilai bawaan lama.",
       "reportApplyFailed": "Pengaturan tersimpan, tetapi layanan laporan gagal dimulai. {{error}}",
       "generateToken": "Buat",
       "reportUrlPreview": "Pratinjau Endpoint",
@@ -4042,6 +4044,8 @@
         "waitSeconds": "Waktu tunggu maksimum hingga setiap sesi siap (detik)",
         "quotaRecovery": "Lanjutkan saat kuota akun ini tersedia kembali",
         "quotaRecoveryHint": "Saat menyegarkan kuota, Cockpit melacak giliran yang sedang berjalan dalam sesi ini. Jika giliran tersebut gagal karena kuota habis, Cockpit mengirim perintah untuk melanjutkan satu kali saat akun yang sama dapat digunakan kembali di ruang kerja yang sama. Sesi desktop harus dimulai melalui Cockpit.",
+        "quotaSwitch": "Lanjutkan juga setelah pergantian akun otomatis",
+        "quotaSwitchHint": "Memerlukan pergantian otomatis dan pembaruan kuota. Percakapan yang dipilih dan konteksnya dapat dikirim ke akun atau ruang kerja lain dalam cakupan pergantian. Pergantian manual tidak memicu opsi ini.",
         "allRunning": "Semua sesi yang berjalan sebelum dihentikan",
         "allRunningHint": "Khusus instans desktop. Setelah menunggu Codex melanjutkan tugas secara otomatis, kirim perintah di bawah sekali ke setiap sesi yang masih terputus akibat penghentian ini.",
         "title": "Lanjutkan sesi",
@@ -6051,6 +6055,8 @@
       "accessTokenOnlyUsableDetail": "Endpoint langganan dibatasi, tetapi kuota dan penggunaan Codex berjalan normal"
     },
     "switchProgress": {
+      "desktopMismatch": "Login Codex desktop tidak cocok",
+      "desktopMismatchHint": "Pengaturan disimpan, tetapi dua pemeriksaan mendeteksi akun atau ruang kerja lain di Codex desktop. Periksa login di aplikasi sebelum melanjutkan.",
       "completed": "Pengalihan selesai",
       "needsAttention": "Perlu tindakan",
       "steps": {
@@ -6375,6 +6381,26 @@
         "policySaved": "Kebijakan model Key tersimpan",
         "lastUsed": "Terakhir dipakai",
         "routingAccounts": "Akun routing"
+      },
+      "acpSessions": {
+        "title": "Sesi ACP",
+        "scope": "WorkBuddy dan Antigravity berbagi slot ini. Permintaan GPT biasa tidak terpengaruh.",
+        "resident": "Di memori",
+        "executing": "Berjalan",
+        "waiting": "Dalam antrean",
+        "releasable": "Bisa dilepas",
+        "release": "Lepaskan sesi menganggur",
+        "released": "Sesi menganggur yang dilepas: {{value}}",
+        "maxResident": "Batas sesi di memori",
+        "maxConcurrent": "Permintaan bersamaan",
+        "platformMax": "Batas per platform",
+        "idleMinutes": "Waktu menganggur (menit)",
+        "hint": "Batas platform 0 mengikuti batas konkurensi total. Jika waktu diam 0 menit, instans dilepas saat pemeriksaan waktu diam berikutnya setelah hasil terkirim.",
+        "reserve": "Jika tersedia 12 slot dan WorkBuddy dibatasi hingga 10, tersisa 2 slot untuk Antigravity.",
+        "tooHigh": "Jumlah permintaan bersamaan tidak boleh melebihi batas sesi di memori.",
+        "loadFailed": "Tidak dapat memuat status sesi ACP.",
+        "releaseFailed": "Tidak dapat melepaskan sesi menganggur. Segarkan dan coba lagi.",
+        "stopped": "Layanan berhenti"
       },
       "largeUpload": {
         "title": "Antrean unggahan lokal",
@@ -7222,7 +7248,7 @@
         "failed": "Pemasangan gagal. Periksa ruang disk dan izin direktori, lalu coba lagi.",
         "statusUnavailable": "Status mesin tidak dapat dibaca. Hasil sebelumnya disimpan; muat ulang untuk mencoba lagi.",
         "checking": "Memeriksa mulai awal",
-        "startTimeout": "Pemeriksaan mulai kehabisan waktu, mungkin saat menunggu pemeriksaan keamanan sistem. Coba lagi; jika tetap gagal, periksa log aplikasi.",
+        "startTimeout": "Pemeriksaan awal mesin melewati batas waktu. Coba lagi. Jika masih gagal, periksa log aplikasi.",
         "startFailed": "Mesin tidak dapat dimulai. Periksa pemberitahuan keamanan sistem dan izin eksekusi; lihat log aplikasi untuk detail.",
         "versionMismatch": "Versi mesin tidak cocok. Instal ulang versi resmi yang didukung.",
         "verificationFailed": "Verifikasi mesin gagal. Instal ulang; jika tetap gagal, periksa log aplikasi.",
@@ -7714,6 +7740,7 @@
       "firstResponseHint": "Untuk permintaan streaming Responses baru, pengukuran dimulai setelah gateway memproses isi permintaan dan berakhir pada peristiwa respons pertama dari server hulu. Sinyal penjaga koneksi dan pemberitahuan batas laju dilewati.",
       "unavailable": "Belum ada diagnostik. Segarkan nanti. Permintaan lama tidak dilengkapi.",
       "attempts": "Percobaan",
+      "accountQueueTimeout": "Waktu tunggu antrean konkurensi akun lokal habis. Permintaan tidak dikirim ke penyedia.",
       "noAttempts": "Riwayat percobaan tidak direkam.",
       "detailTruncated": "Sebagian diagnostik dihilangkan karena batas ukuran.",
       "payloads": "Snapshot permintaan",
@@ -8337,8 +8364,8 @@
     },
     "kiroRefreshInterval": "Auto refresh quota​",
     "cursor": {
-      "title": "Cursor Settings​",
-      "appPath": "Cursor Path​"
+      "title": "Grok Build Settings​",
+      "appPath": "Grok Build Path​"
     },
     "cursorRefreshInterval": "Quota Auto Refresh​",
     "codebuddy": {
@@ -8379,7 +8406,7 @@
       "appPath": "Trae Path​"
     },
     "codebuddyCn": {
-      "appPath": "CodeBuddy CN Path​"
+      "appPath": "WorkBuddy Code CN Path​"
     },
     "workbuddy": {
       "title": "WorkBuddy Settings​",
@@ -8640,10 +8667,10 @@
     "injectToVSCode": "Ganti ke Kiro"
   },
   "cursor": {
-    "deviceBoundLogin": "Login ini menggunakan kunci perangkat. Masuk di aplikasi resmi Cursor dan gunakan sesi di sana.",
+    "deviceBoundLogin": "Login ini menggunakan kunci perangkat. Masuk di aplikasi resmi Grok Build dan gunakan sesi di sana.",
     "subscription": "Subscription​",
     "authId": "ID autentikasi · {{id}}",
-    "injectToCursor": "Switch to Cursor​",
+    "injectToCursor": "Switch to Grok Build​",
     "quota": {
       "weeklyUsage": "Pemakaian mingguan",
       "monthlyUsage": "Pemakaian bulanan",
@@ -8656,27 +8683,27 @@
       "usedPercent": "{{percent}}% terpakai",
       "details": "Rincian pemakaian",
       "sandUsage": "Penggunaan Grok Bot",
-      "cursorModels": "Model Cursor",
+      "cursorModels": "Model Grok Build",
       "otherModels": "Model lain",
       "onDemand": "Sesuai permintaan"
     },
-    "title": "Cursor Account​",
+    "title": "Grok Build Account​",
     "instances": {
       "unsupported": {
-        "descPlatform": "Cursor multi-instance is supported on macOS, Windows, and Linux only.​"
+        "descPlatform": "Grok Build multi-instance is supported on macOS, Windows, and Linux only.​"
       }
     },
     "empty": {
-      "description": "Klik \"Tambah Akun\" untuk mulai mengelola akun Cursor Anda"
+      "description": "Klik \"Tambah Akun\" untuk mulai mengelola akun Grok Build Anda"
     },
     "addModal": {
-      "title": "Tambah Akun Cursor"
+      "title": "Tambah Akun Grok Build"
     },
     "oauth": {
-      "desc": "Klik tombol di bawah ini dan selesaikan otorisasi Cursor di peramban Anda."
+      "desc": "Klik tombol di bawah ini dan selesaikan otorisasi Grok Build di peramban Anda."
     },
     "token": {
-      "desc": "Tempel JWT Cursor, token sesi browser, atau data JSON yang diekspor.",
+      "desc": "Tempel JWT Grok Build, token sesi browser, atau data JSON yang diekspor.",
       "formatHint": "Bidang yang diperlukan & contoh (klik untuk perluas)",
       "formatRequired": "Gunakan JWT atau token sesi browser untuk satu akun. Gunakan array JSON untuk beberapa akun.",
       "singleExample": "Single example (JWT)​",
@@ -8684,13 +8711,13 @@
       "invalidBrowserToken": "Format token sesi browser tidak valid atau ID pengguna tidak cocok dengan JWT."
     },
     "import": {
-      "localDesc": "Impor data akun dari klien Cursor lokal atau berkas JSON.",
-      "localClient": "Impor dari Cursor lokal"
+      "localDesc": "Impor data akun dari klien Grok Build lokal atau berkas JSON.",
+      "localClient": "Impor dari Grok Build lokal"
     },
     "flowNotice": {
-      "title": "Panduan akun Cursor (klik untuk perluas/ciutkan)",
-      "desc": "Kelola akun Cursor dengan mengimpor dari instalasi Cursor lokal, menempelkan token JWT, atau masuk melalui OAuth.",
-      "reason": "Cakupan izin: baca dan tulis penyimpanan auth lokal Cursor (state.vscdb) untuk impor akun dan injeksi token (penggantian akun).",
+      "title": "Panduan akun Grok Build (klik untuk perluas/ciutkan)",
+      "desc": "Kelola akun Grok Build dengan mengimpor dari instalasi Grok Build lokal, menempelkan token JWT, atau masuk melalui OAuth.",
+      "reason": "Cakupan izin: baca dan tulis penyimpanan auth lokal Grok Build (state.vscdb) untuk impor akun dan injeksi token (penggantian akun).",
       "storage": "Cakupan jaringan: saat menyegarkan kuota, JWT dikirim ke API resmi cursor.com untuk mengambil penggunaan, info pengguna, dan data langganan. Tidak ada data yang dikirim ke server pihak ketiga."
     },
     "filters": {
@@ -9311,7 +9338,7 @@
       "cliCheckFailed": "Tidak dapat memeriksa ketersediaan CodeBuddy CLI.",
       "accountMissing": "Akun tersimpan tidak ditemukan.",
       "accountUnreadable": "Akun tersimpan tidak dapat dibaca.",
-      "credentialMissing": "Akun ini tidak memiliki token akses. Otorisasi ulang di CodeBuddy atau CodeBuddy CN.",
+      "credentialMissing": "Akun ini tidak memiliki token akses. Otorisasi ulang di CodeBuddy atau WorkBuddy Code CN.",
       "workingDirInvalid": "Pilih folder kerja yang sudah ada.",
       "nameRequired": "Masukkan nama instans.",
       "instanceMissing": "Instans tidak ditemukan.",
@@ -9323,25 +9350,25 @@
     }
   },
   "codebuddyCn": {
-    "title": "Akun CodeBuddy CN",
-    "noAccounts": "Tidak ada akun CodeBuddy CN",
-    "addAccount": "Tambah Akun CodeBuddy CN",
-    "search": "Cari akun CodeBuddy CN...",
-    "oauthDesc": "Klik tombol di bawah ini untuk membuka halaman otorisasi CodeBuddy CN di peramban Anda.",
-    "tokenDesc": "Tempel token akses CodeBuddy CN Anda:",
+    "title": "Akun WorkBuddy Code CN",
+    "noAccounts": "Tidak ada akun WorkBuddy Code CN",
+    "addAccount": "Tambah Akun WorkBuddy Code CN",
+    "search": "Cari akun WorkBuddy Code CN...",
+    "oauthDesc": "Klik tombol di bawah ini untuk membuka halaman otorisasi WorkBuddy Code CN di peramban Anda.",
+    "tokenDesc": "Tempel token akses WorkBuddy Code CN Anda:",
     "flowNotice": {
-      "title": "Info Akun CodeBuddy CN (klik untuk perluas/ciutkan)",
-      "desc": "Penggantian akun memerlukan pembacaan penyimpanan auth lokal CodeBuddy CN dan pemanggilan layanan kredensial sistem untuk dekripsi/enkripsi ulang. Data diproses secara lokal saja.",
-      "permission": "Cakupan izin: baca database auth CodeBuddy CN (state.vscdb), panggil kemampuan kredensial sistem (macOS Keychain / Windows DPAPI / Linux Secret Service) untuk dekripsi/tulis-balik.",
+      "title": "Info Akun WorkBuddy Code CN (klik untuk perluas/ciutkan)",
+      "desc": "Penggantian akun memerlukan pembacaan penyimpanan auth lokal WorkBuddy Code CN dan pemanggilan layanan kredensial sistem untuk dekripsi/enkripsi ulang. Data diproses secara lokal saja.",
+      "permission": "Cakupan izin: baca database auth WorkBuddy Code CN (state.vscdb), panggil kemampuan kredensial sistem (macOS Keychain / Windows DPAPI / Linux Secret Service) untuk dekripsi/tulis-balik.",
       "network": "Saat masuk, memperbarui sesi, atau memeriksa kuota, token akun yang diperlukan dikirim ke copilot.tencent.com atau codebuddy.cn. Masuk dengan kode QR juga menggunakan WeChat. Berkas masuk dan kunci sistem tetap di perangkat ini."
     },
     "import": {
-      "localDesc": "Impor data akun dari klien CodeBuddy CN lokal atau berkas JSON.",
-      "localClient": "Impor dari CodeBuddy CN lokal"
+      "localDesc": "Impor data akun dari klien WorkBuddy Code CN lokal atau berkas JSON.",
+      "localClient": "Impor dari WorkBuddy Code CN lokal"
     },
     "instances": {
       "unsupported": {
-        "descPlatform": "Multi-instansi CodeBuddy CN didukung hanya di macOS, Windows, dan Linux."
+        "descPlatform": "Multi-instansi WorkBuddy Code CN didukung hanya di macOS, Windows, dan Linux."
       }
     },
     "syncFailed": "Sinkronisasi gagal: {{error}}",
@@ -10154,6 +10181,7 @@
     }
   },
   "grok": {
+    "cursorSession": "Grok CLI mengelola sesi Cursor ini. Periksa penggunaan atau masuk kembali melalui CLI.",
     "emptyBillingQuota": "Layanan penagihan Grok tidak mengembalikan data kuota. Coba lagi nanti.",
     "search": "Cari akun Grok CLI...",
     "flowNotice": {
@@ -11562,9 +11590,9 @@
       "revokeNotice": "Permintaan baru yang menggunakan kunci ini akan ditolak. Kunci gateway lain tidak berubah."
     },
     "ssh": {
-      "description": "Sinkronkan akun ke host SSH terpilih yang terhubung saat beralih akun Antigravity.",
+      "description": "Sinkronkan pergantian akun hanya ke host Linux x64 yang dipilih dan terhubung.",
       "configured": "Host yang dikonfigurasi: {{count}}",
-      "modalHint": "Pilih host SSH yang akan mengikuti pergantian akun Antigravity.",
+      "modalHint": "Pilih host Linux x64 yang menjalankan Antigravity. Untuk VS Code Remote-SSH, masuk secara terpisah di jendela jarak jauh.",
       "hosts": "Host SSH",
       "selected": "Dipilih: {{count}}",
       "noHosts": "Tidak ada host SSH Antigravity yang terhubung.",
@@ -11656,7 +11684,7 @@
       "rpcConnected": "RPC Aktif",
       "noPlatformsAvailable": "Tidak ada platform atau akun tertaut yang cocok",
       "sharedCodebuddySlot": "Slot CodeBuddy Bersama",
-      "sharedCodebuddySlotDesc": "Orca berbagi satu slot codebuddy untuk CodeBuddy dan CodeBuddy CN; mengaktifkan salah satunya mengganti akun aktif.",
+      "sharedCodebuddySlotDesc": "Orca berbagi satu slot codebuddy untuk CodeBuddy dan WorkBuddy Code CN; mengaktifkan salah satunya mengganti akun aktif.",
       "activeTag": "Aktif",
       "useInOrca": "Pakai di Orca",
       "removeConfirmDesc": "Hapus {{name}} dari daftar Orca? Akun asli di Cockpit tidak akan dihapus."
@@ -11958,6 +11986,7 @@
     "enterEnv": "Masuk",
     "testing": "Menguji...",
     "testConn": "Uji",
+    "windowsShell": "Terhubung ke {{system}}. Antigravity tidak dapat menyinkronkan sesi VS Code Remote-SSH di Windows. Masuk secara terpisah di ekstensi jarak jauh.",
     "connectionOk": "Terhubung",
     "saved": "Server SSH disimpan",
     "deleted": "Server SSH dihapus",

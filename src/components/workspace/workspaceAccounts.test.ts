@@ -39,6 +39,7 @@ function workbench(previous: WorkspaceSelection | null = null, initialPrivate = 
   const visits: string[] = [];
   const noop = () => {};
   const hook = loadHookModule(new URL('./WorkspaceAccounts.tsx', import.meta.url), {
+    '../../hooks/useStaticCountdownNow': { useStaticCountdownNow: () => 1234 },
     'react-i18next': { useTranslation: () => ({ t: (key: string) => key }) },
     '../PaginationControls': { PaginationControls: 'pagination' },
     '../SingleSelectDropdown': { SingleSelectDropdown: 'picker' },
@@ -79,6 +80,21 @@ function workbench(previous: WorkspaceSelection | null = null, initialPrivate = 
     hide: () => { privacy = true; hook.flush(); },
   };
 }
+
+test('compact meters follow the visible page and yield to expanded details', t => {
+  const view = workbench();
+  t.after(view.unmount);
+  view.data(entries.map((row, index) => ({ ...row, present: () => ({
+    ...row.present(), quotaItems: [{ key: 'primary', label: '5h', valueText: '0%', percentage: 0,
+      quotaClass: 'low', resetAt: 1800000000 + index }],
+  }) })));
+  assert.equal(view.byType('WorkspaceMeter').now, 1234);
+  assert.equal(view.byType('WorkspaceMeter').reset, 1800000000000);
+  view.byClass('workspace-row-btn')[0].onClick();
+  assert.equal(view.byType('WorkspaceMeter').reset, null);
+  view.byType('pagination').onNextPage();
+  assert.equal(view.byType('WorkspaceMeter').reset, 1800000002000);
+});
 
 test('comparison starts with the chosen row, survives pagination and never crosses platform IDs', t => {
   const view = workbench();
@@ -209,4 +225,67 @@ test('a completed attention list is distinct from an unmatched search and an inc
   view.data([{ ...entries[0], issue: 'quotaError' }]);
   assert.equal(view.byClass('workspace-row-btn').length, 1);
   assert.equal(view.byClass('workspace-library-clear').length, 0);
+});
+
+test('comparison header displays the linked source platform icon and label when planPlatform is set', t => {
+  const hook = loadHookModule(new URL('./WorkspaceAccounts.tsx', import.meta.url), {
+    'react-i18next': { useTranslation: () => ({ t: (key: string) => key }) },
+    '../PaginationControls': { PaginationControls: 'pagination' },
+    '../SingleSelectDropdown': { SingleSelectDropdown: 'picker' },
+    './WorkspaceSearch': { WorkspaceSearch: 'find' },
+    './useWorkspaceCatalog': {
+      WorkspaceIcon: 'icon',
+      useWorkspaceCatalog: () => ({ catalog: [] }),
+    },
+    '../../utils/platformMeta': {
+      getPlatformLabel: (id: string) => (id === 'antigravity' ? 'Antigravity' : 'Codex'),
+      renderPlatformIcon: () => null,
+    },
+    '../../hooks/usePagination': {
+      buildPaginationPageSizeStorageKey: () => 'test',
+      usePagination: () => ({ pageItems: [], setPageSize: () => {}, pageSize: 2, setCurrentPage: () => {}, currentPage: 1 }),
+    },
+    './WorkspaceProvider': {
+      useWorkspace: () => ({ selection: { current: null }, visit: () => {}, searchRequest: null, requestSearch: () => {} }),
+    },
+  });
+  t.after(hook.unmount);
+
+  const linkedAccount: WorkspaceAccount = {
+    ...fixture('codex', 'linked@example.test', 'linked-ag'),
+    present: () => ({
+      id: 'linked-ag',
+      displayName: 'linked@example.test',
+      planClass: 'pro',
+      planLabel: 'PRO',
+      planPlatform: 'antigravity',
+      quotaItems: [],
+    }),
+  };
+
+  const sources = new Map<PlatformId, any>([
+    ['codex', { id: 'codex', entry: { label: 'Codex' } }],
+    ['antigravity', { id: 'antigravity', entry: { label: 'Antigravity' } }],
+  ]);
+
+  hook.render(() => hook.exports.WorkspaceComparison({
+    first: entries[0],
+    second: linkedAccount,
+    sources,
+    mask: (value: string) => value,
+    onClear: () => {},
+  }));
+
+  const cols = elements(hook.flush()).filter(node => node.props.className === 'workspace-compare-col');
+  assert.equal(cols.length, 2);
+  const labels = cols.map(col =>
+    elements(col).find(node => node.props.className === 'workspace-account-meta')
+      .props.children.find((child: any) => child?.type === 'span')?.props.children
+  );
+  assert.deepEqual(labels, ['Codex', 'Antigravity']);
+  const iconPlatforms = cols.map(col =>
+    elements(col).find(node => node.props.className === 'workspace-account-meta')
+      .props.children[0].props.platform.id
+  );
+  assert.deepEqual(iconPlatforms, ['codex', 'antigravity']);
 });

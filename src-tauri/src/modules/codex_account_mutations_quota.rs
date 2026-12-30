@@ -249,6 +249,26 @@ pub fn update_account_tags(account_id: &str, tags: Vec<String>) -> Result<CodexA
     Ok(account)
 }
 
+pub fn update_account_pinned(account_id: &str, pinned: bool) -> Result<CodexAccount, String> {
+    let _guard = CODEX_ACCOUNT_MUTATION_LOCK
+        .lock()
+        .map_err(|_| "Codex 账号写入锁已损坏".to_string())?;
+    if account_id.is_empty() || account_id.contains(['/', '\\', ':']) {
+        return Err("账号 ID 无效".into());
+    }
+    let mut account = load_account_with_unprojected_catalog(account_id, None)?
+        .ok_or_else(|| format!("账号不存在: {account_id}"))?;
+    if account.id != account_id {
+        return Err("账号详情与索引不一致".into());
+    }
+    if account.pinned != pinned {
+        account.pinned = pinned;
+        save_account_with_tombstone_guard(&account)?;
+    }
+    hide_stale_workbuddy_model_catalog(&mut account);
+    Ok(account)
+}
+
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct CodexAccountNoteUpdate {
     pub note: Option<String>,
@@ -320,7 +340,7 @@ pub fn update_account_note(
         }
         account.account_id = normalized_chatgpt_account_id;
     }
-    save_account_with_tombstone_guard(&account)?;
+    save_account_after_workspace_update(&mut account, previous_chatgpt_account_id.as_deref())?;
     drop(guard);
 
     if account.account_id != previous_chatgpt_account_id {
@@ -1117,6 +1137,70 @@ pub(crate) struct CodexAutoSwitchSelection {
     pub current_id: String,
     pub current_since: Option<i64>,
     pub target_id: String,
+}
+
+// A reset is a hint to refresh one account, never permission to switch.
+pub(crate) fn quota_switch_resets(source: &str, now: i64) -> Vec<(i64, String)> {
+    let cfg = crate::modules::config::get_user_config();
+    if !cfg.codex_auto_switch_enabled || !crate::modules::tray_layout::is_platform_enabled("codex")
+    {
+        return vec![];
+    }
+    let accounts = list_accounts();
+    let scope = normalize_auto_switch_account_scope_mode(&cfg.codex_auto_switch_account_scope_mode);
+    let ids = resolve_monitored_auto_switch_account_ids(
+        &scope,
+        &cfg.codex_auto_switch_selected_account_ids,
+        &accounts,
+    );
+    if !ids.contains(source) || resolve_current_account_id(&accounts).as_deref() != Some(source) {
+        return vec![];
+    }
+    let global = (
+        normalize_auto_switch_threshold(cfg.codex_auto_switch_primary_threshold),
+        normalize_auto_switch_threshold(cfg.codex_auto_switch_secondary_threshold),
+    );
+    let policy = quota_sync_refresh_allowed_ids(cfg.codex_auto_refresh_minutes > 0);
+    let mut resets: Vec<_> = accounts
+        .iter()
+        .filter(|a| {
+            ids.contains(&a.id) && crate::modules::codex_quota_sync::eligible(a, &cfg, &policy)
+        })
+        .filter_map(|a| switch_order::recovery_reset(a, global, now).map(|at| (at, a.id.clone())))
+        .collect();
+    resets.sort_unstable_by_key(|(at, id)| (*at, id != source));
+    resets
+}
+
+// A selection can become stale while the desktop is restarting. Recheck
+// scope and thresholds without choosing or switching to another account.
+pub(crate) fn quota_switch_target_allowed(source: &str, target: &str) -> bool {
+    let cfg = crate::modules::config::get_user_config();
+    if !cfg.codex_auto_switch_enabled
+        || !crate::modules::tray_layout::is_platform_enabled("codex")
+        || source == target
+    {
+        return false;
+    }
+    let scope = normalize_auto_switch_account_scope_mode(&cfg.codex_auto_switch_account_scope_mode);
+    let accounts = list_accounts();
+    let ids = resolve_monitored_auto_switch_account_ids(
+        &scope,
+        &cfg.codex_auto_switch_selected_account_ids,
+        &accounts,
+    );
+    let global = (
+        normalize_auto_switch_threshold(cfg.codex_auto_switch_primary_threshold),
+        normalize_auto_switch_threshold(cfg.codex_auto_switch_secondary_threshold),
+    );
+    ids.contains(source)
+        && ids.contains(target)
+        && crate::modules::codex_quota_sync::is_eligible(target)
+        && resolve_current_account_id(&accounts).as_deref() == Some(target)
+        && accounts
+            .iter()
+            .find(|a| a.id == target)
+            .is_some_and(|a| a.quota_error.is_none() && switch_order::eligible(a, global).is_some())
 }
 
 pub(crate) fn pick_auto_switch_target_if_needed() -> Result<Option<CodexAutoSwitchSelection>, String> {

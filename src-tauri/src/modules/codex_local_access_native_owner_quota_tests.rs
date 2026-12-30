@@ -612,6 +612,47 @@ async fn owner_quota_reserved_allowance_and_static_denials_keep_their_own_errors
 }
 
 #[tokio::test]
+async fn account_concurrency_timeout_records_the_effective_local_policy() {
+    let (_root, host, _) = fixture(None);
+    let accounts = [
+        host.account_overrides["pool-a"].clone(),
+        host.account_overrides["pool-b"].clone(),
+    ];
+    let mut settings = host.collection_override.clone().unwrap();
+    settings.max_account_concurrency = 2;
+    settings.account_concurrency_wait_ms = 5;
+    settings.account_concurrency_limits.insert("pool-b".into(), 1);
+    let mut permits = Vec::new();
+    for account in [&accounts[0], &accounts[0], &accounts[1]] {
+        let single = std::slice::from_ref(account);
+        let (_, permit, _) = native_acquire_account_concurrency_permit(&host, &settings, single, true)
+            .await
+            .unwrap();
+        permits.push(permit.unwrap());
+    }
+    for (pool, expected) in [
+        (&accounts[..1], "limit=2, source=global"),
+        (&accounts[1..], "limit=1, source=override"),
+        (&accounts[..], "candidates=2"),
+    ] {
+        let error = native_acquire_account_concurrency_permit(&host, &settings, pool, true)
+            .await
+            .err()
+            .expect("all slots held");
+        assert_eq!((error.status, error.code), (429, "account_busy"));
+        assert!(error.message.contains(&format!("wait_ms=5, {expected}")));
+        assert!(!error.message.contains("pool-"));
+        assert_eq!(host.account_waiters.load(Ordering::Acquire), 0);
+    }
+    settings.account_concurrency_limits.insert("pool-a".into(), 0);
+    let (_, permit, queued) =
+        native_acquire_account_concurrency_permit(&host, &settings, &accounts[..1], true)
+            .await
+            .unwrap();
+    assert!(permit.is_none() && !queued);
+}
+
+#[tokio::test]
 async fn owner_quota_queued_exhaustion_rechecks_evidence_and_releases_permits() {
     for (confirmed, rebuild) in [(true, false), (true, true), (false, false)] {
         let (_root, mut host, request) = fixture(None);
@@ -2451,3 +2492,6 @@ async fn astra_audio_rejected_candidate_keeps_cursor_and_session_until_accepted(
     assert_eq!(host.bindings.lock().await.entries[key.as_str()].account, "pool-b");
     assert_eq!(host.routing_cursors.lock().unwrap().len(), 1);
 }
+
+#[path = "codex_pool_quota_floor_tests.rs"]
+mod floor_tests;

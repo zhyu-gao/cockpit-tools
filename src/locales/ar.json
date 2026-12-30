@@ -113,23 +113,19 @@
     "transport": "اتصال WebSocket",
     "hint": "إذا لم تصل الردود إلا بعد محاولات الاتصال من 1/5 إلى 5/5، جرّب إيقافه واستخدام بث HTTP.",
     "target": "ينطبق على {{name}}",
-    "title": "استعادة الإعدادات الافتراضية",
-    "description": "يعيد ضبط config.toml مع الاحتفاظ بتسجيل الدخول والمحادثات وآخر نسخة محلية فقط.",
-    "backup": "آخر إعادة ضبط {{time}}",
-    "undo": "تراجع",
-    "reset": "إعادة ضبط",
-    "enable": "تفعيل WebSocket",
-    "disable": "تعطيل WebSocket",
-    "resetConfirm": "ستُحذف الإعدادات المخصصة بما فيها MCP والنماذج، وسيُعاد إعداد الخدمات المرتبطة عند التشغيل. احفظ عملك أولًا.",
-    "undoConfirm": "ستحل آخر نسخة محل config.toml وستفقد التغييرات اللاحقة.",
-    "enableConfirm": "السماح باتصال WebSocket واستعادة الاتصال المدمج للحسابات الرسمية. احفظ عملك أولًا.",
-    "disableConfirm": "ستستخدم الحسابات الرسمية إعداد HTTPS منفصلًا وقد تختفي بعض المحادثات. احفظ عملك أولًا.",
-    "restart": "تطبيق وإعادة تشغيل",
-    "prepare": "تجهيز CLI",
-    "saved": "طُبقت الإعدادات.",
+    "delete": "حذف الإعدادات",
+    "deleteTitle": "هل تريد حذف الإعدادات؟",
+    "description": "إنشاء نسخة احتياطية وحذف config.toml مع الاحتفاظ ببيانات الدخول والمحادثات. تُحفظ آخر نسخة فقط.",
+    "backup": "آخر حذف {{time}}",
+    "undo": "التراجع عن الحذف",
+    "deleteConfirm": "ستُحذف إعدادات النماذج وMCP وWebSocket. سيهيئ Codex الإعدادات بنفسه عند التشغيل التالي. قد تتعطل خدمات API والمزوّدون المخصصون مؤقتًا.",
+    "undoConfirm": "ستحل النسخة الاحتياطية محل config.toml. ستفقد الإعدادات الجديدة وستُحذف النسخة بعد الاستعادة.",
+    "deletedNotice": "حُذفت الإعدادات. اختر «{{action}}» ليهيئ Codex الإعدادات.",
+    "invalid": "تعذر التعرف على إعدادات الاتصال. تحقق من config.toml.",
+    "restartNotice": "تسري إعدادات WebSocket بعد إعادة تشغيل Codex. اختر «{{action}}» عندما تكون مستعدًا.",
+    "configNotice": "تم تحديث الإعدادات وستسري بعد إعادة تشغيل Codex. اختر «{{action}}» عندما تكون مستعدًا.",
     "changed": "تغيرت الإعدادات. تحقق منها وحاول مجددًا.",
-    "conflict": "اسم موفر HTTP مستخدم بالفعل.",
-    "invalid": "الاتصال غير معروف. تحقق من config.toml أو أعد ضبطه."
+    "conflict": "اسم موفر HTTP مستخدم بالفعل."
   },
   "switchNotice": {
     "label": "إشعارات تبديل الحساب",
@@ -1104,7 +1100,7 @@
         "manualCallbackLabel": "إدخال رابط رد النداء يدويًا",
         "manualCallbackPlaceholder": "الصق رابط رد النداء الكامل، مثل: http://localhost:1455/auth/callback?code=...&state=...",
         "devtoolsLogin": "تسجيل الدخول عبر أدوات مطوّري WeChat",
-        "devtoolsDesc": "امسح رمز QR باستخدام WeChat وأكّد تسجيل الدخول لإضافة حساب CodeBuddy CN."
+        "devtoolsDesc": "امسح رمز QR باستخدام WeChat وأكّد تسجيل الدخول لإضافة حساب WorkBuddy Code CN."
       },
       "refreshAll": "تحديث الكل",
       "accountListFailed": "تعذر تحميل قائمة الحسابات",
@@ -1452,6 +1448,8 @@
       "settings": "الإعدادات"
     },
     "gemini": "Gemini",
+    "workbuddy": "WorkBuddy",
+    "cursor": "Grok Build",
     "workbuddyAi": "WorkBuddy AI",
     "overview": "Antigravity IDE​",
     "accounts": "إدارة الحسابات",
@@ -1477,7 +1475,7 @@
     "traeSolo": "TraeWork",
     "traeCn": "Trae CN​",
     "traeSoloCn": "TraeWork CN",
-    "codebuddyCn": "CodeBuddy CN​",
+    "codebuddyCn": "WorkBuddy Code CN",
     "minimaxcode": "MiniMax Code",
     "zed": "منصة Zed",
     "expandSidebar": "توسيع الشريط الجانبي",
@@ -1555,7 +1553,7 @@
     "editChildPlatform": "تحرير المنصة الفرعية",
     "setAsDefaultInGroup": "تعيينها كمنصة افتراضية في هذه المجموعة",
     "removeFromGroup": "إزالة من المجموعة",
-    "sidebarSelectedUnlimited": "محدد ({count})",
+    "sidebarSelectedUnlimited": "محدد ({{count}})",
     "tipWithGroupsUnlimited": "فرز المنصات والمجموعات المحددة يدوياً",
     "enabledToggle": "مفعّل",
     "groupEnabledHint": "تفعيل أو تعطيل جميع منصات المجموعة",
@@ -2228,14 +2226,14 @@
       "currentAccountRefreshRequiresAutoRefresh": "فعّل أولاً \"التحديث التلقائي للحصة\" حتى تتمكن من إعداد تحديث الحساب الحالي.",
       "currentAccountRefreshManagedByQuotaCapsule": "مؤشر الحصة يحدّثها مباشرةً. يُستأنف التحديث في الخلفية عند توقف المزامنة.",
       "currentAccountRefreshQuotaCapsuleActiveDisabledFallback": "التحديث المباشر نشط عبر مؤشر الحصة. فعّل \"التحديث التلقائي للحصة\" فقط إذا أردت استطلاعاً احتياطياً في الخلفية عند الانفصال.",
-      "codebuddyCnAppPath": "مسار تطبيق CodeBuddy CN",
+      "codebuddyCnAppPath": "مسار تطبيق WorkBuddy Code CN",
       "codebuddyCnAppPathDesc": "يُستخدم المسار الافتراضي إذا تُرك فارغًا",
       "codebuddyCnAppPathPlaceholder": "المسار الافتراضي",
-      "codebuddyCnAutoRefresh": "تحديث تلقائي لحصة CodeBuddy CN",
+      "codebuddyCnAutoRefresh": "تحديث تلقائي لحصة WorkBuddy Code CN",
       "codebuddyCnAutoRefreshDesc": "تكرار التحديث التلقائي في الخلفية",
       "codebuddyCnPathReset": "إعادة تعيين إلى الافتراضي",
       "codebuddyCnPathSelect": "اختر",
-      "codebuddyCnSettingsTitle": "إعدادات CodeBuddy CN",
+      "codebuddyCnSettingsTitle": "إعدادات WorkBuddy Code CN",
       "zcodeAppPath": "مسار تشغيل ZCode",
       "zcodeAppPathDesc": "اتركه فارغًا لاستخدام المسار الافتراضي",
       "qoderAppPath": "مسار تطبيق Qoder",
@@ -2346,6 +2344,8 @@
         "quotaCompatDesc": "يظل إرسال النص متاحًا في مثيلات خدمة API ومثيلات مفتاح API المرتبط بـ OAuth التي يبدّلها Cockpit. تبقى حدود الاستخدام لدى المزوّد وحدود الصور سارية. يخص هذا المفتاح إعدادات OAuth مع API خارجية المضبوطة يدويًا.",
         "configFailed": "تعذرت قراءة الإعدادات أو حفظها: {{error}}",
         "predictions": {
+          "ssh": "مشاريع SSH",
+          "sshHint": "يتطلب السماح بقناة API. تستخدم الاقتراحات سياق المحادثة البعيدة ونموذجها وتُحتسب ضمن الاستهلاك.",
           "subscription": "اشتراكات ChatGPT",
           "api": "مزودو API",
           "member": "تنبؤات Tab",
@@ -2399,12 +2399,14 @@
       "saveFailed": "فشل الحفظ: {{error}}",
       "reportTitle": "خدمة الاستعلام عبر الويب",
       "reportService": "خدمة تقرير HTTP",
+      "reportAllowLan": "السماح بالوصول عبر الشبكة المحلية",
+      "reportAllowLanDesc": "يقتصر الوصول على هذا الجهاز عند التعطيل. عند التفعيل يستمع الخادم على جميع واجهات IPv4 عبر HTTP غير مشفر.",
       "reportServiceDesc": "تبدأ الخدمة فور الحفظ وتعمل مع بدء التطبيق. يلزم رمز للوصول.",
       "reportPort": "منفذ التقرير",
       "reportPortDesc": "المنفذ الافتراضي {{port}}. يسري التغيير عند الحفظ.",
       "reportToken": "رمز الوصول",
       "reportTokenDesc": "مطلوب عند طلب /report، يرجى الحفاظ على سريته",
-      "reportTokenRequired": "لا يمكن أن يكون رمز الوصول فارغًا عند تمكين خدمة الاستعلام عبر الويب.",
+      "reportTokenRequired": "أدخل رمز وصول غير القيمة الافتراضية القديمة.",
       "reportApplyFailed": "حُفظت الإعدادات، لكن تعذّر تشغيل خدمة التقارير. {{error}}",
       "generateToken": "إنشاء",
       "reportUrlPreview": "معاينة نقطة النهاية",
@@ -4042,6 +4044,8 @@
         "waitSeconds": "أقصى مدة لانتظار جاهزية كل جلسة (بالثواني)",
         "quotaRecovery": "استئناف الجلسة عند تجدد حصة هذا الحساب",
         "quotaRecoveryHint": "عند تحديث الحصة، يتتبّع Cockpit الدور الجاري في هذه الجلسة. إذا فشل بسبب نفاد الحصة، يرسل Cockpit مطالبة المتابعة مرة واحدة عند إمكان المتابعة بالحساب نفسه وفي مساحة العمل نفسها. يتطلب ذلك جلسة سطح مكتب بدأها Cockpit.",
+        "quotaSwitch": "المتابعة أيضًا بعد تبديل الحساب تلقائيًا",
+        "quotaSwitchHint": "يتطلب التبديل التلقائي وتحديث الحصة. قد تُرسل المحادثة المحددة وسياقها إلى حساب أو مساحة عمل أخرى ضمن نطاق التبديل المسموح. لا يفعّل التبديل اليدوي هذا الخيار.",
         "allRunning": "كل الجلسات التي كانت قيد التنفيذ قبل الإيقاف",
         "allRunningHint": "لنسخ سطح المكتب فقط. بعد انتظار الاستئناف التلقائي من Codex، تُرسل التعليمة أدناه مرة واحدة إلى كل جلسة ما زالت منقطعة بسبب هذا الإيقاف.",
         "title": "استئناف الجلسة",
@@ -5053,7 +5057,7 @@
       "quotaSkipped": "تم التخطي",
       "quotaExhausted": "تم التخطي لاستنفاد الحصة",
       "scheduleQuotaResetHint": "تعمل المهمة وفق آخر موعد مسجل لإعادة تعيين حصة الحساب. يبقى فاصل التحديث التلقائي لـ Codex كما هو.",
-      "scheduleQuotaResetSummary": "التشغيل بعد إعادة تعيين الحصة",
+      "scheduleQuotaResetSummary": "التشغيل بعد إعادة تعيين الحصة ({{window}})",
       "quotaResetWindowLabel": "شرط تفعيل نافذة إعادة التعيين",
       "quotaResetWindowHint": "عادةً ما يشير primary_window إلى حصة 5 ساعات. لدى المستخدم المجاني قد يشير primary_window إلى الحصة الأسبوعية، وقد يختلف حسب الاشتراك.",
       "quotaResetDelayLabel": "التأخير بعد التجديد",
@@ -6051,6 +6055,8 @@
       "accessTokenOnlyUsableDetail": "واجهة الاشتراك محدودة، لكن الحصة واستخدام Codex يعملان بشكل طبيعي"
     },
     "switchProgress": {
+      "desktopMismatch": "عدم تطابق تسجيل الدخول في تطبيق Codex",
+      "desktopMismatchHint": "حُفظت الإعدادات، لكن فحصين أظهرا حسابًا أو مساحة عمل مختلفة في تطبيق Codex لسطح المكتب. تحقّق من تسجيل الدخول في التطبيق قبل المتابعة.",
       "completed": "اكتمل التبديل",
       "needsAttention": "يلزم إجراء",
       "steps": {
@@ -6375,6 +6381,26 @@
         "policySaved": "تم حفظ سياسة نماذج Key",
         "lastUsed": "آخر استخدام",
         "routingAccounts": "حسابات التوجيه"
+      },
+      "acpSessions": {
+        "title": "جلسات ACP",
+        "scope": "يتشارك WorkBuddy وAntigravity هذه الخانات. ولا تتأثر طلبات GPT العادية.",
+        "resident": "في الذاكرة",
+        "executing": "قيد التنفيذ",
+        "waiting": "في الانتظار",
+        "releasable": "قابلة للتحرير",
+        "release": "تحرير الجلسات الخاملة",
+        "released": "عدد الجلسات الخاملة التي تم تحريرها: {{value}}",
+        "maxResident": "الحد الأقصى للجلسات في الذاكرة",
+        "maxConcurrent": "الطلبات المتزامنة",
+        "platformMax": "حد المنصة",
+        "idleMinutes": "مدة الخمول (دقيقة)",
+        "hint": "إذا كان حد المنصة 0، يسري حد التزامن الإجمالي. وإذا كانت مهلة الخمول 0، تُحرّر المثيلات عند أول فحص للخمول بعد تسليم النتيجة.",
+        "reserve": "إذا كان المجموع 12 خانة وحُدِّد لـ WorkBuddy حد أقصى قدره 10، تتبقى خانتان لـ Antigravity.",
+        "tooHigh": "لا يمكن أن يتجاوز عدد الطلبات المتزامنة الحد الأقصى للجلسات في الذاكرة.",
+        "loadFailed": "تعذّر تحميل حالة جلسات ACP.",
+        "releaseFailed": "تعذّر تحرير الجلسات الخاملة. حدّث الصفحة وحاول مرة أخرى.",
+        "stopped": "الخدمة متوقفة"
       },
       "largeUpload": {
         "title": "قائمة الرفع المحلية",
@@ -7222,7 +7248,7 @@
         "failed": "فشل التثبيت. تحقق من مساحة القرص وأذونات المجلد ثم أعد المحاولة.",
         "statusUnavailable": "تعذّر قراءة حالة المحرك. احتُفظ بالنتيجة السابقة؛ حدّث لإعادة المحاولة.",
         "checking": "فحص التشغيل الأول",
-        "startTimeout": "انتهت مهلة فحص التشغيل، ربما أثناء انتظار فحص أمان النظام. أعد المحاولة؛ وإذا استمرت المشكلة فراجع سجلات التطبيق.",
+        "startTimeout": "انتهت مهلة التحقق من بدء تشغيل المحرك. أعد المحاولة. إذا تكرر ذلك، فتحقق من سجلات التطبيق.",
         "startFailed": "تعذر تشغيل المحرك. تحقق من تنبيهات أمان النظام وأذونات التنفيذ؛ راجع سجلات التطبيق للتفاصيل.",
         "versionMismatch": "إصدار المحرك غير مطابق. أعد تثبيت الإصدار الرسمي المدعوم.",
         "verificationFailed": "فشل التحقق من المحرك. أعد التثبيت؛ وإذا استمرت المشكلة فراجع سجلات التطبيق.",
@@ -7714,6 +7740,7 @@
       "firstResponseHint": "في طلبات Responses الجديدة المتدفقة، يبدأ القياس بعد معالجة البوابة لمتن الطلب وينتهي عند أول حدث استجابة من الخادم المصدر، مع تجاوز إشارات إبقاء الاتصال وإشعارات حدود المعدل.",
       "unavailable": "لا توجد تفاصيل تشخيصية بعد. حدّث لاحقاً. لا تُستكمل الطلبات القديمة.",
       "attempts": "المحاولات",
+      "accountQueueTimeout": "انتهت مهلة الانتظار لبلوغ حد التزامن المحلي للحساب. لم يُرسل الطلب إلى الخادم.",
       "noAttempts": "لم يُسجل تسلسل المحاولات.",
       "detailTruncated": "حُذفت بعض التفاصيل التشخيصية بسبب حد الحجم.",
       "payloads": "لقطات الطلبات",
@@ -8212,8 +8239,8 @@
     },
     "kiroRefreshInterval": "تحديث الحصة تلقائياً",
     "cursor": {
-      "title": "إعدادات Cursor",
-      "appPath": "مسار Cursor"
+      "title": "إعدادات Grok Build",
+      "appPath": "مسار Grok Build"
     },
     "cursorRefreshInterval": "تحديث الحصة تلقائيًا",
     "grok": {
@@ -8246,7 +8273,7 @@
       "appPath": "مسار Trae"
     },
     "codebuddyCn": {
-      "appPath": "مسار CodeBuddy CN"
+      "appPath": "مسار WorkBuddy Code CN"
     },
     "workbuddy": {
       "title": "إعدادات WorkBuddy",
@@ -8515,10 +8542,10 @@
     "injectToVSCode": "التبديل إلى Kiro"
   },
   "cursor": {
-    "deviceBoundLogin": "يستخدم تسجيل الدخول هذا مفتاح جهاز. سجّل الدخول في تطبيق Cursor الرسمي واستخدم الجلسة فيه.",
+    "deviceBoundLogin": "يستخدم تسجيل الدخول هذا مفتاح جهاز. سجّل الدخول في تطبيق Grok Build الرسمي واستخدم الجلسة فيه.",
     "subscription": "الاشتراك",
     "authId": "معرّف المصادقة {{id}}",
-    "injectToCursor": "التبديل إلى Cursor",
+    "injectToCursor": "التبديل إلى Grok Build",
     "quota": {
       "weeklyUsage": "الاستخدام الأسبوعي",
       "monthlyUsage": "الاستخدام الشهري",
@@ -8531,21 +8558,21 @@
       "usedPercent": "استُخدم {{percent}}٪",
       "details": "تفاصيل الاستخدام",
       "sandUsage": "استخدام Grok Bot",
-      "cursorModels": "نماذج Cursor",
+      "cursorModels": "نماذج Grok Build",
       "otherModels": "نماذج أخرى",
       "onDemand": "حسب الطلب"
     },
-    "title": "إدارة حسابات Cursor",
+    "title": "إدارة حسابات Grok Build",
     "instances": {
       "unsupported": {
-        "descPlatform": "تعدد مثيلات Cursor مدعوم فقط على macOS وWindows وLinux."
+        "descPlatform": "تعدد مثيلات Grok Build مدعوم فقط على macOS وWindows وLinux."
       }
     },
     "empty": {
-      "description": "انقر على \"إضافة حساب\" لبدء إدارة حسابات Cursor الخاصة بك"
+      "description": "انقر على \"إضافة حساب\" لبدء إدارة حسابات Grok Build الخاصة بك"
     },
     "addModal": {
-      "title": "إضافة حساب Cursor"
+      "title": "إضافة حساب Grok Build"
     },
     "token": {
       "desc": "ألصق رمز JWT أو رمز جلسة المتصفح أو بيانات JSON المصدّرة من Cursor.",
@@ -8556,17 +8583,17 @@
       "invalidBrowserToken": "تنسيق رمز جلسة المتصفح غير صالح أو أن معرّف المستخدم لا يطابق JWT."
     },
     "import": {
-      "localDesc": "استيراد بيانات الحساب من عميل Cursor المحلي أو ملف JSON.",
-      "localClient": "الاستيراد من Cursor المحلي"
+      "localDesc": "استيراد بيانات الحساب من عميل Grok Build المحلي أو ملف JSON.",
+      "localClient": "الاستيراد من Grok Build المحلي"
     },
     "flowNotice": {
-      "title": "دليل حساب Cursor (انقر للتوسيع/الطي)",
-      "desc": "إدارة حسابات Cursor عن طريق الاستيراد من تثبيت Cursor المحلي أو لصق رموز JWT. تتم معالجة البيانات محليًا فقط.",
-      "reason": "نطاق الصلاحيات: قراءة تخزين المصادقة المحلي لـ Cursor لاستيراد الحساب وحقن الرمز.",
-      "storage": "نطاق البيانات: يتم قراءة/تحديث إدخالات جلسة المصادقة المتعلقة بـ Cursor فقط؛ لا يتم رفع أي مفتاح/رمز."
+      "title": "دليل حساب Grok Build (انقر للتوسيع/الطي)",
+      "desc": "إدارة حسابات Grok Build عن طريق الاستيراد من تثبيت Grok Build المحلي أو لصق رموز JWT. تتم معالجة البيانات محليًا فقط.",
+      "reason": "نطاق الصلاحيات: قراءة تخزين المصادقة المحلي لـ Grok Build لاستيراد الحساب وحقن الرمز.",
+      "storage": "نطاق البيانات: يتم قراءة/تحديث إدخالات جلسة المصادقة المتعلقة بـ Grok Build فقط؛ لا يتم رفع أي مفتاح/رمز."
     },
     "oauth": {
-      "desc": "انقر الزر أدناه لإكمال تفويض Cursor في المتصفح."
+      "desc": "انقر الزر أدناه لإكمال تفويض Grok Build في المتصفح."
     },
     "filters": {
       "quotaFailed": "فشل الاستعلام عن الحصة ({{count}})",
@@ -9177,7 +9204,7 @@
       "cliCheckFailed": "تعذّر التحقّق من توفر CodeBuddy CLI.",
       "accountMissing": "تعذّر العثور على الحساب المحفوظ.",
       "accountUnreadable": "تعذّرت قراءة الحساب المحفوظ.",
-      "credentialMissing": "لا يحتوي هذا الحساب على رمز وصول. أعد تفويضه في CodeBuddy أو CodeBuddy CN.",
+      "credentialMissing": "لا يحتوي هذا الحساب على رمز وصول. أعد تفويضه في CodeBuddy أو WorkBuddy Code CN.",
       "workingDirInvalid": "اختر مجلد عمل موجودًا.",
       "nameRequired": "أدخل اسمًا للمثيل.",
       "instanceMissing": "تعذّر العثور على المثيل.",
@@ -9189,25 +9216,25 @@
     }
   },
   "codebuddyCn": {
-    "title": "إدارة حسابات CodeBuddy CN",
-    "noAccounts": "لا توجد حسابات CodeBuddy CN",
-    "addAccount": "إضافة حساب CodeBuddy CN",
-    "search": "ابحث في حسابات CodeBuddy CN...",
-    "oauthDesc": "انقر الزر أدناه لفتح صفحة تفويض CodeBuddy CN في متصفحك.",
-    "tokenDesc": "ألصق رمز الوصول الخاص بـ CodeBuddy CN:",
+    "title": "إدارة حسابات WorkBuddy Code CN",
+    "noAccounts": "لا توجد حسابات WorkBuddy Code CN",
+    "addAccount": "إضافة حساب WorkBuddy Code CN",
+    "search": "ابحث في حسابات WorkBuddy Code CN...",
+    "oauthDesc": "انقر الزر أدناه لفتح صفحة تفويض WorkBuddy Code CN في متصفحك.",
+    "tokenDesc": "ألصق رمز الوصول الخاص بـ WorkBuddy Code CN:",
     "flowNotice": {
-      "title": "معلومات إدارة حسابات CodeBuddy CN (انقر للتوسيع/الطي)",
-      "desc": "يتطلب تبديل الحسابات قراءة تخزين مصادقة CodeBuddy CN المحلي واستدعاء خدمات بيانات الاعتماد في النظام لفك التشفير/إعادة التشفير. تتم معالجة البيانات محليًا فقط.",
-      "permission": "نطاق الأذونات: قراءة قاعدة بيانات مصادقة CodeBuddy CN (state.vscdb)، واستدعاء قدرات بيانات الاعتماد بالنظام (macOS Keychain / Windows DPAPI / Linux Secret Service) لفك التشفير/إعادة الكتابة.",
+      "title": "معلومات إدارة حسابات WorkBuddy Code CN (انقر للتوسيع/الطي)",
+      "desc": "يتطلب تبديل الحسابات قراءة تخزين مصادقة WorkBuddy Code CN المحلي واستدعاء خدمات بيانات الاعتماد في النظام لفك التشفير/إعادة التشفير. تتم معالجة البيانات محليًا فقط.",
+      "permission": "نطاق الأذونات: قراءة قاعدة بيانات مصادقة WorkBuddy Code CN (state.vscdb)، واستدعاء قدرات بيانات الاعتماد بالنظام (macOS Keychain / Windows DPAPI / Linux Secret Service) لفك التشفير/إعادة الكتابة.",
       "network": "عند تسجيل الدخول وتجديد الجلسة والتحقق من الحصة، تُرسل رموز الحساب اللازمة إلى copilot.tencent.com أو codebuddy.cn. يتصل تسجيل الدخول برمز QR أيضًا بخدمة WeChat. تبقى ملفات تسجيل الدخول ومفاتيح النظام على هذا الجهاز."
     },
     "import": {
-      "localDesc": "استيراد بيانات الحساب من عميل CodeBuddy CN المحلي أو من ملف JSON.",
-      "localClient": "استيراد من CodeBuddy CN المحلي"
+      "localDesc": "استيراد بيانات الحساب من عميل WorkBuddy Code CN المحلي أو من ملف JSON.",
+      "localClient": "استيراد من WorkBuddy Code CN المحلي"
     },
     "instances": {
       "unsupported": {
-        "descPlatform": "تعدد مثيلات CodeBuddy CN مدعوم فقط على macOS وWindows وLinux."
+        "descPlatform": "تعدد مثيلات WorkBuddy Code CN مدعوم فقط على macOS وWindows وLinux."
       }
     },
     "syncFailed": "فشل المزامنة: {{error}}",
@@ -10154,6 +10181,7 @@
     }
   },
   "grok": {
+    "cursorSession": "يدير Grok CLI تسجيل الدخول بحساب Cursor. راجع الاستخدام أو سجّل الدخول مجددًا عبر سطر الأوامر.",
     "emptyBillingQuota": "لم تُرجع خدمة فوترة Grok بيانات الحصة. حاول مجددًا لاحقًا.",
     "search": "البحث في حسابات Grok CLI...",
     "flowNotice": {
@@ -11562,9 +11590,9 @@
       "revokeNotice": "ستُرفض الطلبات الجديدة التي تستخدم هذا المفتاح. لن تتأثر مفاتيح البوابة الأخرى."
     },
     "ssh": {
-      "description": "زامن الحساب مع مضيفي SSH المتصلين والمحددين عند تبديل حساب Antigravity.",
+      "description": "تتم مزامنة تبديل الحساب مع مضيفات Linux x64 المحددة والمتصلة فقط.",
       "configured": "المضيفون المضبوطون: {{count}}",
-      "modalHint": "اختر مضيفي SSH الذين تريد مزامنتهم عند تبديل حساب Antigravity.",
+      "modalHint": "اختر مضيفات Linux x64 التي تشغّل Antigravity. عند استخدام VS Code Remote-SSH سجّل الدخول بشكل منفصل في النافذة البعيدة.",
       "hosts": "مضيفو SSH",
       "selected": "المحدد: {{count}}",
       "noHosts": "لم يُعثر على مضيفي SSH متصلين بـ Antigravity.",
@@ -11656,7 +11684,7 @@
       "rpcConnected": "RPC متصل",
       "noPlatformsAvailable": "لا توجد منصات أو حسابات مرتبطة مطابقة",
       "sharedCodebuddySlot": "خانة CodeBuddy مشتركة",
-      "sharedCodebuddySlotDesc": "يتشارك CodeBuddy وCodeBuddy CN خانة codebuddy واحدة داخل Orca؛ تفعيل أحدهما يبدّل الحساب النشط.",
+      "sharedCodebuddySlotDesc": "يتشارك CodeBuddy وWorkBuddy Code CN خانة codebuddy واحدة داخل Orca؛ تفعيل أحدهما يبدّل الحساب النشط.",
       "activeTag": "نشط",
       "useInOrca": "تفعيل في Orca",
       "removeConfirmDesc": "هل تريد إزالة {{name}} من قائمة Orca؟ لن يُحذف الحساب الأصلي من Cockpit."
@@ -11958,6 +11986,7 @@
     "enterEnv": "دخول",
     "testing": "جارٍ الاختبار...",
     "testConn": "اختبار",
+    "windowsShell": "تم الاتصال بـ {{system}}. لا يستطيع Antigravity مزامنة تسجيل الدخول إلى VS Code Remote-SSH على Windows. سجّل الدخول بشكل منفصل في الإضافة البعيدة.",
     "connectionOk": "تم الاتصال",
     "saved": "تم حفظ خادم SSH",
     "deleted": "تم حذف خادم SSH",

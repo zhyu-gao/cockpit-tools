@@ -113,23 +113,19 @@
     "transport": "WebSocket-Verbindung",
     "hint": "Bei wiederholten Verbindungsversuchen von 1/5 bis 5/5 vor jeder Antwort zum Testen deaktivieren und HTTP-Streaming nutzen.",
     "target": "Gilt für {{name}}",
-    "title": "Konfiguration zurücksetzen",
-    "description": "Setzt config.toml zurück. Anmeldung, Chats und die letzte lokale Sicherung bleiben erhalten.",
-    "backup": "Zuletzt zurückgesetzt {{time}}",
-    "undo": "Rückgängig",
-    "reset": "Zurücksetzen",
-    "enable": "WebSocket aktivieren",
-    "disable": "WebSocket deaktivieren",
-    "resetConfirm": "Eigene MCP- und Modelleinstellungen werden entfernt. Verknüpfte Dienste werden beim Start neu eingerichtet. Arbeit vorher speichern.",
-    "undoConfirm": "Die letzte Sicherung ersetzt config.toml. Spätere Änderungen gehen verloren.",
-    "enableConfirm": "WebSocket zulassen und für offizielle Konten die integrierte Verbindung verwenden. Arbeit vorher speichern.",
-    "disableConfirm": "Offizielle Konten verwenden ein eigenes HTTPS-Profil. Ältere Chats sind eventuell nicht sichtbar. Arbeit vorher speichern.",
-    "restart": "Anwenden und neu starten",
-    "prepare": "CLI vorbereiten",
-    "saved": "Konfiguration angewendet.",
+    "delete": "Konfiguration löschen",
+    "deleteTitle": "Konfiguration löschen?",
+    "description": "config.toml sichern und löschen. Anmeldung und Chats bleiben erhalten, ebenso die letzte Sicherung.",
+    "backup": "Zuletzt gelöscht {{time}}",
+    "undo": "Löschen widerrufen",
+    "deleteConfirm": "Modell-, MCP- und WebSocket-Einstellungen werden entfernt. Codex initialisiert die Konfiguration beim nächsten Start selbst. API-Dienste und eigene Anbieter sind eventuell vorübergehend nicht verfügbar.",
+    "undoConfirm": "Die Sicherung ersetzt config.toml. Neue Einstellungen gehen verloren. Nach der Wiederherstellung wird die Sicherung gelöscht.",
+    "deletedNotice": "Konfiguration gelöscht. Wählen Sie „{{action}}“, damit Codex sie initialisiert.",
+    "invalid": "Verbindungseinstellungen nicht erkannt. Prüfen Sie config.toml.",
+    "restartNotice": "Die WebSocket-Einstellung wird nach dem Neustart von Codex wirksam. Wählen Sie „{{action}}“, sobald Sie bereit sind.",
+    "configNotice": "Konfiguration aktualisiert. Sie wird nach dem Neustart von Codex wirksam. Wählen Sie „{{action}}“, sobald Sie bereit sind.",
     "changed": "Konfiguration geändert. Prüfen und erneut versuchen.",
-    "conflict": "Der HTTP-Anbietername ist bereits vergeben.",
-    "invalid": "Verbindung unbekannt. config.toml prüfen oder zurücksetzen."
+    "conflict": "Der HTTP-Anbietername ist bereits vergeben."
   },
   "switchNotice": {
     "label": "Kontowechsel",
@@ -1404,6 +1400,8 @@
       "settings": "Einst."
     },
     "gemini": "Gemini",
+    "workbuddy": "WorkBuddy",
+    "cursor": "Grok Build",
     "workbuddyAi": "WorkBuddy AI",
     "overview": "Antigravity IDE​",
     "accounts": "Konten",
@@ -1429,7 +1427,7 @@
     "traeSolo": "TraeWork",
     "traeCn": "Trae CN​",
     "traeSoloCn": "TraeWork CN",
-    "codebuddyCn": "CodeBuddy CN​",
+    "codebuddyCn": "WorkBuddy Code CN",
     "minimaxcode": "MiniMax Code",
     "zed": "Zed-Plattform",
     "expandSidebar": "Seitenleiste erweitern",
@@ -1507,7 +1505,7 @@
     "editChildPlatform": "Unterplattform bearbeiten",
     "setAsDefaultInGroup": "Als Standardplattform in dieser Gruppe festlegen",
     "removeFromGroup": "Aus Gruppe entfernen",
-    "sidebarSelectedUnlimited": "Ausgewählt ({count})",
+    "sidebarSelectedUnlimited": "Ausgewählt ({{count}})",
     "tipWithGroupsUnlimited": "Ausgewählte Plattformen und Gruppen manuell sortieren",
     "enabledToggle": "Aktiviert",
     "groupEnabledHint": "Alle Plattformen dieser Gruppe gemeinsam aktivieren oder deaktivieren",
@@ -2180,14 +2178,14 @@
       "currentAccountRefreshRequiresAutoRefresh": "Aktivieren Sie zuerst „Automatische Kontingent-Aktualisierung“, um die Aktualisierung des aktuellen Kontos zu konfigurieren.",
       "currentAccountRefreshManagedByQuotaCapsule": "Die Kontingentanzeige aktualisiert live. Fällt die Synchronisierung aus, übernimmt die automatische Aktualisierung.",
       "currentAccountRefreshQuotaCapsuleActiveDisabledFallback": "Live-Updates sind über die Kontingentanzeige aktiv. Aktivieren Sie „Automatische Kontingent-Aktualisierung“ nur, wenn Sie bei getrennter Verbindung eine Hintergrund-Abfrage wünschen.",
-      "codebuddyCnAppPath": "CodeBuddy CN App-Pfad",
+      "codebuddyCnAppPath": "WorkBuddy Code CN App-Pfad",
       "codebuddyCnAppPathDesc": "Wenn leer, wird der Standardpfad verwendet",
       "codebuddyCnAppPathPlaceholder": "Standardpfad",
-      "codebuddyCnAutoRefresh": "CodeBuddy CN Auto-Aktualisierung",
+      "codebuddyCnAutoRefresh": "WorkBuddy Code CN Auto-Aktualisierung",
       "codebuddyCnAutoRefreshDesc": "Häufigkeit der automatischen Aktualisierung im Hintergrund",
       "codebuddyCnPathReset": "Auf Standard zurücksetzen",
       "codebuddyCnPathSelect": "Auswählen",
-      "codebuddyCnSettingsTitle": "CodeBuddy CN Einstellungen",
+      "codebuddyCnSettingsTitle": "WorkBuddy Code CN Einstellungen",
       "zcodeAppPath": "ZCode-Startpfad",
       "zcodeAppPathDesc": "Leer lassen, um den Standardpfad zu verwenden",
       "qoderAppPath": "Qoder App-Pfad",
@@ -2298,6 +2296,8 @@
         "quotaCompatDesc": "Textnachrichten können im API-Dienst sowie in von Cockpit umgestellten Instanzen mit OAuth-verknüpftem API-Schlüssel gesendet werden. Anbieter- und Bildlimits gelten weiterhin. Dieser Schalter gilt für manuell eingerichtete Kombinationen aus OAuth und externer API.",
         "configFailed": "Einstellungen konnten nicht geladen oder gespeichert werden: {{error}}",
         "predictions": {
+          "ssh": "SSH-Projekte",
+          "sshHint": "Erfordert einen erlaubten API-Kanal. Vorschläge nutzen Kontext und Modell der Remotesitzung und verbrauchen zusätzliches Kontingent.",
           "subscription": "ChatGPT-Abos",
           "api": "API-Anbieter",
           "member": "Tab-Vorschläge",
@@ -2351,12 +2351,14 @@
       "saveFailed": "Speichern fehlgeschlagen: {{error}}",
       "reportTitle": "Web-Abfragedienst",
       "reportService": "HTTP-Berichtsdienst",
+      "reportAllowLan": "LAN-Zugriff erlauben",
+      "reportAllowLanDesc": "Deaktiviert nur lokal. Aktiviert auf allen IPv4-Schnittstellen über unverschlüsseltes HTTP.",
       "reportServiceDesc": "Der Dienst startet nach dem Speichern und bei jedem App-Start. Für den Zugriff ist ein Token nötig.",
       "reportPort": "Berichtsport",
       "reportPortDesc": "Standardport ist {{port}}. Die Änderung gilt nach dem Speichern.",
       "reportToken": "Zugriffstoken",
       "reportTokenDesc": "Beim Aufruf von /report erforderlich, bitte vertraulich behandeln",
-      "reportTokenRequired": "Wenn der Web-Abfragedienst aktiviert ist, darf das Zugriffstoken nicht leer sein.",
+      "reportTokenRequired": "Gib ein Zugriffstoken ein, das vom alten Standardwert abweicht.",
       "reportApplyFailed": "Einstellungen gespeichert. Der Berichtsdienst konnte nicht gestartet werden. {{error}}",
       "generateToken": "Generieren",
       "reportUrlPreview": "Endpunkt-Vorschau",
@@ -3994,6 +3996,8 @@
         "waitSeconds": "Maximale Wartezeit, bis die jeweilige Sitzung bereit ist (Sekunden)",
         "quotaRecovery": "Fortsetzen, sobald für dieses Konto wieder Kontingent verfügbar ist",
         "quotaRecoveryHint": "Beim Aktualisieren des Kontingents erfasst Cockpit den laufenden Schritt dieser Sitzung. Scheitert er wegen eines erschöpften Kontingents, sendet Cockpit die Aufforderung einmal, sobald die Arbeit mit demselben Konto im selben Arbeitsbereich wieder möglich ist. Dafür muss Cockpit die Desktopsitzung gestartet haben.",
+        "quotaSwitch": "Auch nach automatischem Kontowechsel fortsetzen",
+        "quotaSwitchHint": "Erfordert automatischen Wechsel und Kontingentaktualisierung. Die ausgewählte Unterhaltung und ihr Kontext können an ein anderes zugelassenes Konto oder einen anderen Arbeitsbereich gesendet werden. Gilt nicht für manuelle Wechsel.",
         "allRunning": "Alle vor dem Beenden laufenden Sitzungen",
         "allRunningHint": "Nur für Desktopinstanzen. Cockpit wartet auf die automatische Wiederaufnahme durch Codex und sendet den folgenden Prompt einmal an jede dadurch noch unterbrochene Sitzung.",
         "title": "Sitzung fortsetzen",
@@ -5005,7 +5009,7 @@
       "quotaSkipped": "Übersprungen",
       "quotaExhausted": "Wegen ausgeschöpften Kontingents übersprungen",
       "scheduleQuotaResetHint": "Die Aufgabe startet zum zuletzt erfassten Zeitpunkt der Kontingent-Zurücksetzung des Kontos. Das automatische Aktualisierungsintervall von Codex bleibt unverändert.",
-      "scheduleQuotaResetSummary": "Nach Kontingent-Reset ausführen",
+      "scheduleQuotaResetSummary": "Nach Kontingent-Reset ausführen ({{window}})",
       "quotaResetWindowLabel": "Trigger-Bedingung für Reset-Fenster",
       "quotaResetWindowHint": "primary_window entspricht in der Regel dem 5‑Stunden-Kontingent. Bei kostenlosen Nutzern kann primary_window dem Wochenkontingent entsprechen und je nach Abo variieren.",
       "quotaResetDelayLabel": "Verzögerung nach Reset",
@@ -6003,6 +6007,8 @@
       "accessTokenOnlyUsableDetail": "Die Abo-Schnittstelle ist eingeschränkt, aber Kontingent und Codex-Nutzung funktionieren normal"
     },
     "switchProgress": {
+      "desktopMismatch": "Abweichende Anmeldung in Codex Desktop",
+      "desktopMismatchHint": "Die Einstellungen wurden gespeichert. Zwei Prüfungen ergaben ein anderes Konto oder einen anderen Arbeitsbereich in Codex Desktop. Prüfe vor dem Fortfahren die Anmeldung in der App.",
       "completed": "Wechsel abgeschlossen",
       "needsAttention": "Aktion erforderlich",
       "steps": {
@@ -6327,6 +6333,26 @@
         "policySaved": "Key-Modellrichtlinie gespeichert",
         "lastUsed": "Zuletzt genutzt",
         "routingAccounts": "Routing-Konten"
+      },
+      "acpSessions": {
+        "title": "ACP-Sitzungen",
+        "scope": "WorkBuddy und Antigravity teilen sich diese Plätze. Normale GPT-Anfragen sind davon unabhängig.",
+        "resident": "Geladen",
+        "executing": "Aktiv",
+        "waiting": "In Warteschlange",
+        "releasable": "Freigabe möglich",
+        "release": "Inaktive Sitzungen freigeben",
+        "released": "Freigegebene inaktive Sitzungen: {{value}}",
+        "maxResident": "Max. geladene Sitzungen",
+        "maxConcurrent": "Parallele Anfragen",
+        "platformMax": "Plattformlimit",
+        "idleMinutes": "Leerlaufzeit (Min.)",
+        "hint": "Bei einem Plattformlimit von 0 gilt das Gesamtlimit. Bei 0 Minuten Leerlauf werden Instanzen nach Zustellung des Ergebnisses bei der nächsten Leerlaufprüfung freigegeben.",
+        "reserve": "Bei 12 Plätzen und einem Limit von 10 für WorkBuddy bleiben 2 Plätze für Antigravity frei.",
+        "tooHigh": "Es dürfen nicht mehr Anfragen parallel laufen als Sitzungen geladen werden können.",
+        "loadFailed": "Status der ACP-Sitzungen konnte nicht geladen werden.",
+        "releaseFailed": "Inaktive Sitzungen konnten nicht freigegeben werden. Aktualisiere die Ansicht und versuche es erneut.",
+        "stopped": "Dienst gestoppt"
       },
       "largeUpload": {
         "title": "Lokale Upload-Warteschlange",
@@ -7174,7 +7200,7 @@
         "failed": "Installation fehlgeschlagen. Speicherplatz und Verzeichnisrechte prüfen und erneut versuchen.",
         "statusUnavailable": "Modulstatus nicht lesbar. Das vorige Ergebnis bleibt erhalten; bitte aktualisieren.",
         "checking": "Erststart prüfen",
-        "startTimeout": "Zeitüberschreitung beim Starttest, möglicherweise durch eine Systemsicherheitsprüfung. Erneut versuchen; bei weiteren Fehlern die App-Protokolle prüfen.",
+        "startTimeout": "Die Zeit für die Startprüfung der Proxy-Engine ist abgelaufen. Versuche es erneut. Prüfe bei weiteren Fehlern die App-Protokolle.",
         "startFailed": "Die Engine konnte nicht starten. Sicherheitshinweise und Ausführungsrechte prüfen; Details stehen in den App-Protokollen.",
         "versionMismatch": "Falsche Engine-Version. Die unterstützte offizielle Version erneut installieren.",
         "verificationFailed": "Engine-Prüfung fehlgeschlagen. Erneut installieren; bei weiteren Fehlern die App-Protokolle prüfen.",
@@ -7666,6 +7692,7 @@
       "firstResponseHint": "Bei neuen Responses-Streaming-Anfragen läuft die Messung von der Verarbeitung des Anfrageinhalts durch das Gateway bis zum ersten Antwortereignis des Upstreams. Keepalive- und Ratenlimit-Meldungen werden übersprungen.",
       "unavailable": "Noch keine Diagnosedaten. Später aktualisieren. Ältere Anfragen werden nicht nachgetragen.",
       "attempts": "Versuche",
+      "accountQueueTimeout": "Die Wartezeit für parallele Anfragen des Kontos ist lokal abgelaufen. Die Anfrage wurde nicht an den Anbieter gesendet.",
       "noAttempts": "Keine Versuchsfolge aufgezeichnet.",
       "detailTruncated": "Wegen des Größenlimits wurden einige Diagnosedaten ausgelassen.",
       "payloads": "Anfragekopien",
@@ -8164,8 +8191,8 @@
     },
     "kiroRefreshInterval": "Kontingent für automatische Aktualisierung",
     "cursor": {
-      "title": "Cursor-Einstellungen",
-      "appPath": "Cursor-Pfad"
+      "title": "Grok Build-Einstellungen",
+      "appPath": "Grok Build-Pfad"
     },
     "cursorRefreshInterval": "Kontingent automatisch aktualisieren",
     "grok": {
@@ -8198,7 +8225,7 @@
       "appPath": "Trae-Pfad"
     },
     "codebuddyCn": {
-      "appPath": "CodeBuddy CN-Pfad"
+      "appPath": "WorkBuddy Code CN-Pfad"
     },
     "workbuddy": {
       "title": "WorkBuddy-Einstellungen",
@@ -8467,10 +8494,10 @@
     "injectToVSCode": "Wechseln Sie zu Kiro"
   },
   "cursor": {
-    "deviceBoundLogin": "Diese Anmeldung verwendet einen Geräteschlüssel. Melde dich in der offiziellen Cursor-App an und verwende die Sitzung dort.",
+    "deviceBoundLogin": "Diese Anmeldung verwendet einen Geräteschlüssel. Melde dich in der offiziellen Grok Build-App an und verwende die Sitzung dort.",
     "subscription": "Abonnement",
     "authId": "Authentifizierungs-ID · {{id}}",
-    "injectToCursor": "Zu Cursor wechseln",
+    "injectToCursor": "Zu Grok Build wechseln",
     "quota": {
       "weeklyUsage": "Wochennutzung",
       "monthlyUsage": "Monatsnutzung",
@@ -8483,24 +8510,24 @@
       "usedPercent": "{{percent}} % genutzt",
       "details": "Nutzungsdetails",
       "sandUsage": "Grok-Bot-Nutzung",
-      "cursorModels": "Cursor-Modelle",
+      "cursorModels": "Grok Build-Modelle",
       "otherModels": "Andere Modelle",
       "onDemand": "On-Demand​"
     },
-    "title": "Cursor-Kontoverwaltung",
+    "title": "Grok Build-Kontoverwaltung",
     "instances": {
       "unsupported": {
-        "descPlatform": "Mehrere Cursor-Instanzen werden nur unter macOS, Windows und Linux unterstützt."
+        "descPlatform": "Mehrere Grok Build-Instanzen werden nur unter macOS, Windows und Linux unterstützt."
       }
     },
     "empty": {
-      "description": "Klicken Sie auf „Konto hinzufügen“, um Ihre Cursor-Konten zu verwalten"
+      "description": "Klicken Sie auf „Konto hinzufügen“, um Ihre Grok Build-Konten zu verwalten"
     },
     "addModal": {
-      "title": "Cursor-Konto hinzufügen"
+      "title": "Grok Build-Konto hinzufügen"
     },
     "token": {
-      "desc": "Füge ein Cursor-JWT, ein Browser-Sitzungstoken oder exportierte JSON-Daten ein.",
+      "desc": "Füge ein Grok Build-JWT, ein Browser-Sitzungstoken oder exportierte JSON-Daten ein.",
       "formatHint": "Erforderliche Felder und Beispiele (klicken zum Aufklappen)",
       "formatRequired": "Für ein Konto: JWT oder Browser-Sitzungstoken. Für mehrere Konten: JSON-Array.",
       "singleExample": "Einzelbeispiel (JWT)",
@@ -8508,17 +8535,17 @@
       "invalidBrowserToken": "Das Browser-Sitzungstoken ist ungültig oder seine Benutzer-ID stimmt nicht mit dem JWT überein."
     },
     "import": {
-      "localDesc": "Kontodaten vom lokalen Cursor-Client oder einer JSON-Datei importieren.",
-      "localClient": "Vom lokalen Cursor importieren"
+      "localDesc": "Kontodaten vom lokalen Grok Build-Client oder einer JSON-Datei importieren.",
+      "localClient": "Vom lokalen Grok Build importieren"
     },
     "flowNotice": {
-      "title": "Cursor-Kontoleitfaden (zum Auf-/Zuklappen klicken)",
-      "desc": "Verwalten Sie Cursor-Konten durch Import aus der lokalen Cursor-Installation oder durch Einfügen von JWT-Token. Daten werden nur lokal verarbeitet.",
-      "reason": "Berechtigungsumfang: Lesen des lokalen Cursor-Auth-Speichers für Kontoimport und Token-Injektion.",
-      "storage": "Datenumfang: Nur Cursor-Auth-Sitzungseinträge werden gelesen/aktualisiert; kein Schlüssel/Token wird hochgeladen."
+      "title": "Grok Build-Kontoleitfaden (zum Auf-/Zuklappen klicken)",
+      "desc": "Verwalten Sie Grok Build-Konten durch Import aus der lokalen Grok Build-Installation oder durch Einfügen von JWT-Token. Daten werden nur lokal verarbeitet.",
+      "reason": "Berechtigungsumfang: Lesen des lokalen Grok Build-Auth-Speichers für Kontoimport und Token-Injektion.",
+      "storage": "Datenumfang: Nur Grok Build-Auth-Sitzungseinträge werden gelesen/aktualisiert; kein Schlüssel/Token wird hochgeladen."
     },
     "oauth": {
-      "desc": "Klicken Sie auf die Schaltfläche unten und schließen Sie die Cursor-Autorisierung im Browser ab."
+      "desc": "Klicken Sie auf die Schaltfläche unten und schließen Sie die Grok Build-Autorisierung im Browser ab."
     },
     "filters": {
       "quotaFailed": "Kontingentabfrage fehlgeschlagen ({{count}})",
@@ -9129,7 +9156,7 @@
       "cliCheckFailed": "Die Verfügbarkeit von CodeBuddy CLI konnte nicht geprüft werden.",
       "accountMissing": "Das gespeicherte Konto wurde nicht gefunden.",
       "accountUnreadable": "Das gespeicherte Konto konnte nicht gelesen werden.",
-      "credentialMissing": "Dem Konto fehlt ein Zugriffstoken. Autorisiere es erneut in CodeBuddy oder CodeBuddy CN.",
+      "credentialMissing": "Dem Konto fehlt ein Zugriffstoken. Autorisiere es erneut in CodeBuddy oder WorkBuddy Code CN.",
       "workingDirInvalid": "Wähle einen vorhandenen Arbeitsordner.",
       "nameRequired": "Gib einen Instanznamen ein.",
       "instanceMissing": "Die Instanz wurde nicht gefunden.",
@@ -9141,25 +9168,25 @@
     }
   },
   "codebuddyCn": {
-    "title": "CodeBuddy CN-Kontenverwaltung",
-    "noAccounts": "Keine CodeBuddy CN-Konten",
-    "addAccount": "CodeBuddy CN-Konto hinzufügen",
-    "search": "CodeBuddy CN-Konten durchsuchen...",
-    "oauthDesc": "Klicken Sie auf die Schaltfläche unten, um die CodeBuddy CN-Autorisierungsseite im Browser zu öffnen.",
-    "tokenDesc": "Access Token von CodeBuddy CN einfügen:",
+    "title": "WorkBuddy Code CN-Kontenverwaltung",
+    "noAccounts": "Keine WorkBuddy Code CN-Konten",
+    "addAccount": "WorkBuddy Code CN-Konto hinzufügen",
+    "search": "WorkBuddy Code CN-Konten durchsuchen...",
+    "oauthDesc": "Klicken Sie auf die Schaltfläche unten, um die WorkBuddy Code CN-Autorisierungsseite im Browser zu öffnen.",
+    "tokenDesc": "Access Token von WorkBuddy Code CN einfügen:",
     "flowNotice": {
-      "title": "Hinweise zur CodeBuddy CN-Kontoverwaltung (zum Ein-/Ausklappen klicken)",
-      "desc": "Zum Wechseln von Konten muss der lokale Auth-Speicher von CodeBuddy CN gelesen und der System-Zugangsdienst zum Entschlüsseln/Verschlüsseln verwendet werden. Die Daten werden nur lokal verarbeitet.",
-      "permission": "Berechtigungsumfang: Lesen der CodeBuddy CN-Authentifizierungsdatenbank (state.vscdb) und Nutzung der System-Zugangsdienste (macOS Keychain / Windows DPAPI / Linux Secret Service) zum Entschlüsseln und Zurückschreiben.",
+      "title": "Hinweise zur WorkBuddy Code CN-Kontoverwaltung (zum Ein-/Ausklappen klicken)",
+      "desc": "Zum Wechseln von Konten muss der lokale Auth-Speicher von WorkBuddy Code CN gelesen und der System-Zugangsdienst zum Entschlüsseln/Verschlüsseln verwendet werden. Die Daten werden nur lokal verarbeitet.",
+      "permission": "Berechtigungsumfang: Lesen der WorkBuddy Code CN-Authentifizierungsdatenbank (state.vscdb) und Nutzung der System-Zugangsdienste (macOS Keychain / Windows DPAPI / Linux Secret Service) zum Entschlüsseln und Zurückschreiben.",
       "network": "Bei der Anmeldung, der Erneuerung und der Kontingentabfrage werden die benötigten Kontotoken an copilot.tencent.com oder codebuddy.cn gesendet. Die QR-Anmeldung nutzt auch WeChat. Anmeldedateien und Systemschlüssel bleiben auf diesem Gerät."
     },
     "import": {
-      "localDesc": "Kontodaten können aus dem lokalen CodeBuddy CN-Client oder aus einer JSON-Datei importiert werden.",
-      "localClient": "Aus lokalem CodeBuddy CN importieren"
+      "localDesc": "Kontodaten können aus dem lokalen WorkBuddy Code CN-Client oder aus einer JSON-Datei importiert werden.",
+      "localClient": "Aus lokalem WorkBuddy Code CN importieren"
     },
     "instances": {
       "unsupported": {
-        "descPlatform": "CodeBuddy CN-Mehrinstanzen werden nur unter macOS, Windows und Linux unterstützt."
+        "descPlatform": "WorkBuddy Code CN-Mehrinstanzen werden nur unter macOS, Windows und Linux unterstützt."
       }
     },
     "syncFailed": "Synchronisierung fehlgeschlagen: {{error}}",
@@ -10154,6 +10181,7 @@
     }
   },
   "grok": {
+    "cursorSession": "Grok CLI verwaltet die Cursor-Anmeldung. Dort kannst du die Nutzung prüfen oder dich erneut anmelden.",
     "emptyBillingQuota": "Die Grok-Abrechnung lieferte keine Kontingentdaten. Versuche es später erneut.",
     "search": "Grok CLI-Konten durchsuchen...",
     "flowNotice": {
@@ -11562,9 +11590,9 @@
       "revokeNotice": "Neue Anfragen mit diesem Schlüssel werden abgelehnt. Andere Gateway-Schlüssel bleiben unverändert."
     },
     "ssh": {
-      "description": "Beim Wechsel des Antigravity-Kontos das Konto mit den ausgewählten verbundenen SSH-Hosts synchronisieren.",
+      "description": "Kontowechsel nur mit ausgewählten, verbundenen Linux-x64-Hosts synchronisieren.",
       "configured": "Konfigurierte Hosts: {{count}}",
-      "modalHint": "Wähle die SSH-Hosts aus, die beim Wechsel des Antigravity-Kontos synchronisiert werden sollen.",
+      "modalHint": "Wähle Linux-x64-Hosts mit Antigravity aus. Melde dich bei VS Code Remote-SSH separat im Remotefenster an.",
       "hosts": "SSH-Hosts",
       "selected": "Ausgewählt: {{count}}",
       "noHosts": "Keine verbundenen Antigravity-SSH-Hosts gefunden.",
@@ -11656,7 +11684,7 @@
       "rpcConnected": "RPC verbunden",
       "noPlatformsAvailable": "Keine passenden Plattformen oder verknüpften Konten",
       "sharedCodebuddySlot": "Geteilter CodeBuddy-Slot",
-      "sharedCodebuddySlotDesc": "Orca teilt sich einen codebuddy-Slot für CodeBuddy und CodeBuddy CN; das Aktivieren wechselt den aktiven Standard.",
+      "sharedCodebuddySlotDesc": "Orca teilt sich einen codebuddy-Slot für CodeBuddy und WorkBuddy Code CN; das Aktivieren wechselt den aktiven Standard.",
       "activeTag": "Aktiv",
       "useInOrca": "Aktivieren",
       "removeConfirmDesc": "{{name}} aus der Orca-Liste entfernen? Das Konto in Cockpit bleibt erhalten."
@@ -11958,6 +11986,7 @@
     "enterEnv": "Wechseln",
     "testing": "Teste...",
     "testConn": "Testen",
+    "windowsShell": "Verbindung mit {{system}} hergestellt. Antigravity kann die Anmeldung für VS Code Remote-SSH unter Windows nicht synchronisieren. Melde dich direkt in der Remote-Erweiterung an.",
     "connectionOk": "Verbunden",
     "saved": "SSH-Server gespeichert",
     "deleted": "SSH-Server gelöscht",

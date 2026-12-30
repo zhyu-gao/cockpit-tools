@@ -1,3 +1,4 @@
+use super::checkin_schedule::{schedule_due, RetrySchedule};
 use super::checkin_state_store::{validate_config, CheckinStore};
 pub use super::checkin_state_store::{
     AccountSchedule as TraeAccountScheduleState, CheckinConfig as TraeAutoCheckinConfig,
@@ -12,7 +13,7 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
     Mutex, OnceLock,
 };
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use chrono::{Local, Timelike};
 use serde::{Deserialize, Serialize};
@@ -25,10 +26,6 @@ use crate::modules::{config, logger, trae_account};
 static IS_CHECKIN_RUNNING: AtomicBool = AtomicBool::new(false);
 static STORAGE_LOCK: Mutex<()> = Mutex::new(());
 static SCHEDULER_WAKE: OnceLock<Notify> = OnceLock::new();
-
-const SCHEDULER_POLL_DELAY: Duration = Duration::from_secs(30);
-const INITIAL_RETRY_DELAY: Duration = Duration::from_secs(5 * 60);
-const MAX_RETRY_DELAY: Duration = Duration::from_secs(60 * 60);
 
 struct CheckinGuard;
 impl Drop for CheckinGuard {
@@ -374,12 +371,6 @@ fn mark_schedule_checked(
     schedule.last_checked_date = Some(today.to_string());
 }
 
-fn schedule_due(schedule: &TraeAccountScheduleState, today: &str, minute: i32) -> bool {
-    schedule.last_checked_date.as_deref() != Some(today)
-        && schedule.scheduled_date == today
-        && minute >= schedule.scheduled_minute
-}
-
 // The two CN clients share a daily claim for an identified user. Only
 // publish server-confirmed results, never a scheduled time as a claim.
 fn confirmed_statuses<'a>(
@@ -400,6 +391,14 @@ fn confirmed_statuses<'a>(
 pub async fn run_trae_auto_checkin_cycle_if_needed(
     app: &AppHandle,
     force: bool,
+) -> Result<String, String> {
+    run_cycle(app, force, &mut RetrySchedule::default()).await
+}
+
+async fn run_cycle(
+    app: &AppHandle,
+    force: bool,
+    retries: &mut RetrySchedule,
 ) -> Result<String, String> {
     if IS_CHECKIN_RUNNING.swap(true, Ordering::SeqCst) {
         return Ok("already_running".to_string());
@@ -458,10 +457,12 @@ pub async fn run_trae_auto_checkin_cycle_if_needed(
         let _ = app.emit("trae-auto-checkin-config-changed", ());
     }
 
-    let today_str = get_today_date_string();
     let now = Local::now();
+    let today_str = now.format("%Y-%m-%d").to_string();
     let current_minute = (now.hour() * 60 + now.minute()) as i32;
 
+    retries.begin_day(&today_str);
+    let poll_time = Instant::now();
     let target_accounts: Vec<&TraeAccount> = if force {
         accounts.iter().copied().collect()
     } else {
@@ -474,6 +475,7 @@ pub async fn run_trae_auto_checkin_cycle_if_needed(
                     .as_ref()
                     .and_then(|s| s.get(&account.id));
                 sch.is_some_and(|s| schedule_due(s, &today_str, current_minute))
+                    && retries.ready(&account.id, poll_time)
             })
             .collect()
     };
@@ -506,10 +508,17 @@ pub async fn run_trae_auto_checkin_cycle_if_needed(
             account.id.clone()
         };
         let account_checkin_time = format_time_only();
-        let device_id = ensure_device_id_persisted(account.id.clone()).await?;
+        // A device storage error belongs to this account. Keep processing the
+        // batch and commit prior confirmations through the normal result path.
+        let status = match ensure_device_id_persisted(account.id.clone()).await {
+            Ok(device_id) => trae_account::get_trae_checkin_status(&account.id, &device_id)
+                .await
+                .map(|status| (device_id, status)),
+            Err(error) => Err(error),
+        };
 
-        match trae_account::get_trae_checkin_status(&account.id, &device_id).await {
-            Ok(status) if status.checked_in => {
+        match status {
+            Ok((_, status)) if status.checked_in => {
                 confirmed.insert(account.id.clone(), status);
                 already_checked_count += 1;
                 details.push(TraeAutoCheckinAccountDetail {
@@ -521,7 +530,7 @@ pub async fn run_trae_auto_checkin_cycle_if_needed(
                 });
                 mark_schedule_checked(&mut new_schedules, &account.id, &today_str, current_minute);
             }
-            Ok(status) if !status.active => {
+            Ok((_, status)) if !status.active => {
                 // 签到活动可能仅在每日窗口开启瞬间不可用：保持可重试，
                 // 不消耗当天调度（对齐 WorkBuddy 语义）
                 retry_needed = true;
@@ -534,7 +543,7 @@ pub async fn run_trae_auto_checkin_cycle_if_needed(
                     message: Some("签到活动不可用".to_string()),
                 });
             }
-            Ok(_) => {
+            Ok((device_id, _)) => {
                 match trae_account::claim_trae_checkin(&account.id, &device_id).await {
                     // claim 成功即已签到（9095 幂等已在 API 层归一为成功）
                     Ok(status) => {
@@ -610,6 +619,11 @@ pub async fn run_trae_auto_checkin_cycle_if_needed(
                 });
             }
         }
+    }
+
+    for detail in &details {
+        let failed = matches!(detail.status.as_str(), "failed" | "inactive");
+        retries.record(&detail.account_id, failed, Instant::now());
     }
 
     if !confirmed.is_empty() {
@@ -698,52 +712,13 @@ pub async fn run_trae_auto_checkin_cycle_if_needed(
     }
 }
 
-fn next_retry_delay(current: Duration) -> Duration {
-    current.saturating_mul(2).min(MAX_RETRY_DELAY)
-}
-
 pub fn start_trae_auto_checkin_scheduler(app: AppHandle) {
-    let wake = scheduler_wake();
     tauri::async_runtime::spawn(async move {
         logger::log_info("[TraeAutoCheckin] 后台自动签到调度服务已启动");
-        // Run once as soon as the app starts to catch schedules missed
-        // while the app was closed.
-        let mut next_delay = Duration::ZERO;
-        let mut retry_delay = INITIAL_RETRY_DELAY;
+        let mut retries = RetrySchedule::default();
         loop {
-            if !next_delay.is_zero() {
-                tokio::select! {
-                    _ = tokio::time::sleep(next_delay) => {}
-                    _ = wake.notified() => {
-                        next_delay = Duration::ZERO;
-                        retry_delay = INITIAL_RETRY_DELAY;
-                        continue;
-                    }
-                }
-            }
-            match run_trae_auto_checkin_cycle_if_needed(&app, false).await {
-                Ok(result) if result == "retry" => {
-                    next_delay = retry_delay;
-                    retry_delay = next_retry_delay(retry_delay);
-                    logger::log_warn(&format!(
-                        "[TraeAutoCheckin] 本轮存在失败，{} 秒后重试",
-                        next_delay.as_secs()
-                    ));
-                }
-                Ok(_) => {
-                    next_delay = SCHEDULER_POLL_DELAY;
-                    retry_delay = INITIAL_RETRY_DELAY;
-                }
-                Err(err) => {
-                    next_delay = retry_delay;
-                    retry_delay = next_retry_delay(retry_delay);
-                    logger::log_warn(&format!(
-                        "[TraeAutoCheckin] 调度异常: {}，{} 秒后重试",
-                        err,
-                        next_delay.as_secs()
-                    ));
-                }
-            }
+            let result = run_cycle(&app, false, &mut retries).await;
+            retries.wait_after_cycle(result, scheduler_wake(), "TraeAutoCheckin").await;
         }
     });
 }

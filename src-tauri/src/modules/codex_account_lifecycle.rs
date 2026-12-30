@@ -30,7 +30,7 @@ fn persist_codex_account_profile(
     let mut current =
         load_account(&account.id).ok_or_else(|| "CODEX_STALE_ACCOUNT".to_string())?;
     if merge_codex_account_profile(&mut current, account, name, structure, remote_id) {
-        save_account_with_tombstone_guard(&current)?;
+        save_account_after_workspace_update(&mut current, account.account_id.as_deref())?;
     }
     Ok(current)
 }
@@ -584,7 +584,8 @@ fn upsert_account_with_hints_and_reauth_target(
         acc.user_id = user_id;
         acc.plan_type = plan_type.clone();
         acc.subscription_active_until = subscription_active_until.clone();
-        acc.account_id = account_id.clone();
+        let previous_workspace = std::mem::replace(&mut acc.account_id, account_id.clone());
+        discard_previous_workspace_quota(&mut acc, previous_workspace.as_deref());
         acc.organization_id = organization_id.clone();
         acc.update_last_used();
         acc
@@ -630,7 +631,12 @@ fn upsert_account_with_hints_and_reauth_target(
     // 远端 API 鉴权拒绝描述的是旧 access_token。OAuth 已换入新凭据后继续
     // 保留它，会让 sidecar 账号池错误地把新凭据当成仍被远端拒绝。
     // 普通额度、限流和网络错误仍由额度状态独立保留和刷新。
-    if account_has_remote_api_auth_rejection(&account) {
+    if account_has_remote_api_auth_rejection(&account)
+        || (account_has_refresh_token(&account)
+            && account.quota_error.as_ref().is_some_and(|error| {
+                is_missing_refresh_token_reason(&error.message)
+            }))
+    {
         account.quota_error = None;
     }
 

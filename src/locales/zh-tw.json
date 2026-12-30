@@ -113,23 +113,19 @@
     "transport": "WebSocket 傳輸",
     "hint": "若經常從 Reconnecting 1/5 重連到 5/5 才收到回覆，可嘗試關閉並改用 HTTP 串流。",
     "target": "套用至 {{name}}",
-    "title": "還原預設設定",
-    "description": "重設 config.toml，保留登入資訊和聊天記錄。僅保留最近一次本機備份。",
-    "backup": "上次重設 {{time}}",
-    "undo": "復原重設",
-    "reset": "重設設定",
-    "enable": "啟用 WebSocket",
-    "disable": "停用 WebSocket",
-    "resetConfirm": "會移除自訂設定，包括 MCP 和模型設定。啟動時會重建綁定服務的連線設定。請先儲存工作。",
-    "undoConfirm": "上次備份將覆蓋 config.toml，重設後的變更會遺失。請先儲存工作。",
-    "enableConfirm": "允許使用 WebSocket，官方連線將切回內建設定。請先儲存工作。",
-    "disableConfirm": "官方帳號將改用獨立的 HTTPS 設定，可能影響歷史對話的可見性。請先儲存工作。",
-    "restart": "套用並重新啟動",
-    "prepare": "套用並準備 CLI",
-    "saved": "已套用設定。",
+    "delete": "刪除設定",
+    "deleteTitle": "確定刪除設定？",
+    "description": "備份並刪除 config.toml，保留登入資訊及聊天記錄。僅保留最近一次備份。",
+    "backup": "上次刪除 {{time}}",
+    "undo": "復原刪除",
+    "deleteConfirm": "將移除模型、MCP 和 WebSocket 等設定。下次啟動由 Codex 自行初始化設定，依賴這些設定的 API 服務或自訂供應商可能暫時無法使用。",
+    "undoConfirm": "備份將覆寫 config.toml。刪除後新增的設定會遺失，復原成功後會移除備份。",
+    "deletedNotice": "已刪除設定。請按「{{action}}」，讓 Codex 初始化設定。",
+    "invalid": "無法辨識連線設定，請檢查 config.toml。",
+    "restartNotice": "WebSocket 傳輸設定會在 Codex 重新啟動後生效。準備好後，請按「{{action}}」。",
+    "configNotice": "設定已更新，重新啟動 Codex 後生效。準備好後，請按「{{action}}」。",
     "changed": "設定已變更，請確認後重試。",
-    "conflict": "HTTP 供應商名稱已被使用。",
-    "invalid": "無法辨識連線設定，請檢查或重設 config.toml。"
+    "conflict": "HTTP 供應商名稱已被使用。"
   },
   "switchNotice": {
     "label": "切換帳號提示",
@@ -1109,7 +1105,7 @@
         "manualCallbackLabel": "手動輸入回呼網址",
         "manualCallbackPlaceholder": "貼上完整回呼網址，例如：http://localhost:1455/auth/callback?code=...&state=...",
         "devtoolsLogin": "微信開發者工具授權登入",
-        "devtoolsDesc": "使用 WeChat 掃描 QR 碼並確認登入，即可新增對應的 CodeBuddy CN 帳號。"
+        "devtoolsDesc": "使用 WeChat 掃描 QR 碼並確認登入，即可新增對應的 WorkBuddy Code CN 帳號。"
       },
       "refreshAll": "全部刷新",
       "accountListFailed": "讀取帳號清單失敗",
@@ -1404,6 +1400,8 @@
       "settings": "設定"
     },
     "gemini": "Gemini",
+    "workbuddy": "WorkBuddy",
+    "cursor": "Grok Build",
     "workbuddyAi": "WorkBuddy AI",
     "overview": "Antigravity IDE",
     "accounts": "帳號管理",
@@ -1429,7 +1427,7 @@
     "traeSolo": "TraeWork",
     "traeCn": "Trae CN​",
     "traeSoloCn": "TraeWork CN",
-    "codebuddyCn": "CodeBuddy CN",
+    "codebuddyCn": "WorkBuddy Code CN",
     "minimaxcode": "MiniMax Code",
     "zed": "Zed 平台",
     "expandSidebar": "展開側邊欄",
@@ -1507,7 +1505,7 @@
     "editChildPlatform": "編輯子平台",
     "setAsDefaultInGroup": "設為群組內預設平台",
     "removeFromGroup": "移出群組",
-    "sidebarSelectedUnlimited": "已選 ({count})",
+    "sidebarSelectedUnlimited": "已選 ({{count}})",
     "tipWithGroupsUnlimited": "手動排序已選擇的平台和分組",
     "enabledToggle": "啟用",
     "groupEnabledHint": "啟用或停用此群組所有平台",
@@ -2180,14 +2178,14 @@
       "currentAccountRefreshRequiresAutoRefresh": "請先啟用「配額自動刷新」，才能設定目前帳號刷新。",
       "currentAccountRefreshManagedByQuotaCapsule": "配額膠囊即時更新中。同步停止後恢復背景重新整理。",
       "currentAccountRefreshQuotaCapsuleActiveDisabledFallback": "目前正透過「配額膠囊」即時更新。僅當需要在未連線時進行背景輪詢備援時，才需要啟用「配額自動刷新」。",
-      "codebuddyCnAppPath": "CodeBuddy CN 應用程式路徑",
+      "codebuddyCnAppPath": "WorkBuddy Code CN 應用程式路徑",
       "codebuddyCnAppPathDesc": "留白則使用預設路徑",
       "codebuddyCnAppPathPlaceholder": "預設路徑",
-      "codebuddyCnAutoRefresh": "CodeBuddy CN 自動刷新配額",
+      "codebuddyCnAutoRefresh": "WorkBuddy Code CN 自動刷新配額",
       "codebuddyCnAutoRefreshDesc": "背景自動更新頻率",
       "codebuddyCnPathReset": "重設為預設",
       "codebuddyCnPathSelect": "選擇",
-      "codebuddyCnSettingsTitle": "CodeBuddy CN 設定",
+      "codebuddyCnSettingsTitle": "WorkBuddy Code CN 設定",
       "zcodeAppPath": "ZCode 啟動路徑",
       "zcodeAppPathDesc": "留空則使用預設路徑",
       "qoderAppPath": "Qoder 應用程式路徑",
@@ -2298,6 +2296,8 @@
         "quotaCompatDesc": "API 服務和透過 Cockpit 切換的 OAuth 綁定 API Key 執行個體可隨時送出文字。上游實際額度與生圖限制仍然有效。此開關適用於手動設定的 OAuth 與外部 API 混合模式。",
         "configFailed": "設定讀取或儲存失敗：{{error}}",
         "predictions": {
+          "ssh": "SSH 遠端專案",
+          "sshHint": "需允許 API 管道。遠端會使用目前對話的上下文和模型產生建議，另計用量。",
           "subscription": "ChatGPT 訂閱",
           "api": "API 管道",
           "member": "帳號預測",
@@ -2351,12 +2351,14 @@
       "saveFailed": "儲存失敗: {{error}}",
       "reportTitle": "網頁查詢服務",
       "reportService": "HTTP 報表服務",
+      "reportAllowLan": "允許區域網路存取",
+      "reportAllowLanDesc": "關閉時僅限本機。開啟後監聽所有 IPv4 介面，HTTP 未加密。",
       "reportServiceDesc": "啟用並儲存後立即啟動，之後隨應用程式啟動。存取需要 Token。",
       "reportPort": "報表埠",
       "reportPortDesc": "預設連接埠為 {{port}}，儲存後生效。",
       "reportToken": "存取 Token",
       "reportTokenDesc": "請求 /report 時必填，請妥善保管",
-      "reportTokenRequired": "啟用網頁查詢服務時，存取 Token 不可為空。",
+      "reportTokenRequired": "請設定存取權杖，不能使用舊版預設值。",
       "reportApplyFailed": "設定已儲存，但無法啟動網頁查詢服務。{{error}}",
       "generateToken": "產生",
       "reportUrlPreview": "位址預覽",
@@ -3994,6 +3996,8 @@
         "waitSeconds": "等待每個工作階段就緒的最長時間（秒）",
         "quotaRecovery": "原帳號額度恢復後接續執行",
         "quotaRecoveryHint": "Cockpit 重新整理額度時，會記錄這個工作階段正在執行的輪次。若該輪因額度用盡而失敗，當原帳號可在原工作區再次執行時，Cockpit 會傳送一次接續提示。僅適用於由 Cockpit 啟動的桌面工作階段。",
+        "quotaSwitch": "也允許自動切換帳號後接續執行",
+        "quotaSwitchHint": "需開啟自動切換帳號與額度重新整理。指定工作階段與上下文可能傳送至切換範圍內的其他帳號或工作區。手動切換不會觸發此選項。",
         "allRunning": "停止前所有正在執行的工作階段",
         "allRunningHint": "僅適用於桌面執行個體。先等待 Codex 自行復原，再對仍因本次停止而中斷的工作階段各傳送一次下方提示詞。",
         "title": "接續工作階段",
@@ -5137,7 +5141,7 @@
       "quotaSkipped": "已略過",
       "quotaExhausted": "額度已用盡，已略過",
       "scheduleQuotaResetHint": "任務依帳號最近記錄的配額重置時間觸發。Codex 自動更新間隔維持原設定。",
-      "scheduleQuotaResetSummary": "配額重置後觸發",
+      "scheduleQuotaResetSummary": "配額重置後觸發（{{window}}）",
       "quotaResetWindowLabel": "重置視窗觸發條件",
       "quotaResetWindowHint": "primary_window 一般指 5 小時配額；免費用戶下 primary_window 可能對應週配額，不同訂閱可能不同。",
       "quotaResetDelayLabel": "重設後延遲",
@@ -6003,6 +6007,8 @@
       "accessTokenOnlyUsableDetail": "訂閱資訊介面受限，但配額與 Codex 使用正常"
     },
     "switchProgress": {
+      "desktopMismatch": "Codex 桌面版登入不一致",
+      "desktopMismatchHint": "設定已儲存，但兩次檢查都發現 Codex 桌面版使用其他帳號或工作區。請在用戶端確認登入資訊後再繼續工作。",
       "completed": "切換完成",
       "needsAttention": "需要處理",
       "steps": {
@@ -6327,6 +6333,26 @@
         "policySaved": "Key 策略已儲存",
         "lastUsed": "最近使用",
         "routingAccounts": "路由帳號"
+      },
+      "acpSessions": {
+        "title": "ACP 工作階段",
+        "scope": "WorkBuddy 與 Antigravity 共用這些名額，不影響一般 GPT 請求。",
+        "resident": "常駐",
+        "executing": "執行中",
+        "waiting": "排隊中",
+        "releasable": "可釋放",
+        "release": "釋放閒置執行個體",
+        "released": "已釋放 {{value}} 個閒置執行個體",
+        "maxResident": "常駐執行個體上限",
+        "maxConcurrent": "同時執行的請求數",
+        "platformMax": "平台並行上限",
+        "idleMinutes": "閒置保留時間（分鐘）",
+        "hint": "平台並行上限為 0 時沿用總並行上限。閒置保留為 0 時，結果送達後會在下次閒置檢查時釋放執行個體。",
+        "reserve": "例如共用上限為 12，將 WorkBuddy 上限設為 10，就能為 Antigravity 留出 2 個名額。",
+        "tooHigh": "同時執行的請求數不能超過常駐執行個體上限。",
+        "loadFailed": "無法讀取 ACP 工作階段狀態。",
+        "releaseFailed": "無法釋放閒置執行個體，請重新整理後再試。",
+        "stopped": "服務未執行"
       },
       "largeUpload": {
         "title": "本機大型請求佇列",
@@ -7174,7 +7200,7 @@
         "failed": "安裝失敗，請檢查磁碟空間及目錄權限後重試。",
         "statusUnavailable": "無法讀取核心狀態，保留上次結果，請重新整理後重試。",
         "checking": "首次啟動檢查",
-        "startTimeout": "核心啟動檢查逾時，可能仍在等待系統安全檢查。請重試；持續失敗時查看應用程式日誌。",
+        "startTimeout": "核心啟動檢查逾時。請再試一次，若持續逾時可查看應用程式日誌。",
         "startFailed": "核心無法啟動。請檢查系統安全提示與執行權限，詳情見應用程式日誌。",
         "versionMismatch": "核心版本不符，請重新安裝支援的官方版本。",
         "verificationFailed": "核心驗證失敗，請重新安裝；持續失敗時查看應用程式日誌。",
@@ -7666,6 +7692,7 @@
       "firstResponseHint": "新的 Responses 串流請求在閘道處理完請求本文後開始計首響，直至首個有效上游事件，略過保活與限額通知。",
       "unavailable": "此請求暫無診斷詳情，可稍後重新整理。舊請求不會補記。",
       "attempts": "嘗試軌跡",
+      "accountQueueTimeout": "本機帳號並行數已達上限，排隊逾時。本次請求未傳送至上游。",
       "noAttempts": "未記錄嘗試軌跡。",
       "detailTruncated": "診斷超出容量限制，部分記錄已省略。",
       "payloads": "請求快照",
@@ -8164,8 +8191,8 @@
     },
     "kiroRefreshInterval": "自動刷新配額",
     "cursor": {
-      "title": "Cursor 設定",
-      "appPath": "Cursor 路徑"
+      "title": "Grok Build 設定",
+      "appPath": "Grok Build 路徑"
     },
     "cursorRefreshInterval": "配額自動更新",
     "grok": {
@@ -8198,7 +8225,7 @@
       "appPath": "Trae 路徑"
     },
     "codebuddyCn": {
-      "appPath": "CodeBuddy CN 路徑"
+      "appPath": "WorkBuddy Code CN 路徑"
     },
     "workbuddy": {
       "title": "WorkBuddy 設定",
@@ -8467,10 +8494,10 @@
     "injectToVSCode": "切換到基羅"
   },
   "cursor": {
-    "deviceBoundLogin": "這次登入綁定了裝置金鑰。請在官方 Cursor 中完成登入並使用該工作階段。",
+    "deviceBoundLogin": "這次登入綁定了裝置金鑰。請在官方 Grok Build 中完成登入並使用該工作階段。",
     "subscription": "訂閱方案",
     "authId": "驗證 ID · {{id}}",
-    "injectToCursor": "切換至 Cursor",
+    "injectToCursor": "切換至 Grok Build",
     "quota": {
       "weeklyUsage": "每週用量",
       "monthlyUsage": "每月用量",
@@ -8483,24 +8510,24 @@
       "usedPercent": "已用 {{percent}}%",
       "details": "用量明細",
       "sandUsage": "Grok Bot 用量",
-      "cursorModels": "Cursor 模型",
+      "cursorModels": "Grok Build 模型",
       "otherModels": "其他模型",
       "onDemand": "按需使用"
     },
-    "title": "Cursor 帳號管理",
+    "title": "Grok Build 帳號管理",
     "instances": {
       "unsupported": {
-        "descPlatform": "Cursor 應用多開僅支援 macOS、Windows 和 Linux。"
+        "descPlatform": "Grok Build 應用多開僅支援 macOS、Windows 和 Linux。"
       }
     },
     "empty": {
-      "description": "點擊「新增帳號」開始管理您的 Cursor 帳號"
+      "description": "點擊「新增帳號」開始管理您的 Grok Build 帳號"
     },
     "addModal": {
-      "title": "新增 Cursor 帳號"
+      "title": "新增 Grok Build 帳號"
     },
     "token": {
-      "desc": "貼上 Cursor JWT、瀏覽器工作階段權杖或匯出的 JSON 資料。",
+      "desc": "貼上 Grok Build JWT、瀏覽器工作階段權杖或匯出的 JSON 資料。",
       "formatHint": "必填欄位與範例（點擊展開）",
       "formatRequired": "單筆可使用 JWT 或瀏覽器工作階段權杖。批次匯入使用 JSON 陣列。",
       "singleExample": "單一範例（JWT）",
@@ -8508,17 +8535,17 @@
       "invalidBrowserToken": "瀏覽器工作階段權杖格式錯誤，或使用者 ID 與 JWT 不相符。"
     },
     "import": {
-      "localDesc": "從本機 Cursor 用戶端或 JSON 檔案匯入帳號資料。",
-      "localClient": "從本機 Cursor 匯入"
+      "localDesc": "從本機 Grok Build 用戶端或 JSON 檔案匯入帳號資料。",
+      "localClient": "從本機 Grok Build 匯入"
     },
     "flowNotice": {
-      "title": "Cursor 帳號指南（點擊展開/收合）",
-      "desc": "透過從本機 Cursor 安裝匯入或貼上 JWT 權杖來管理 Cursor 帳號。資料僅在本機處理。",
-      "reason": "權限範圍：讀取 Cursor 本機驗證儲存以進行帳號匯入和權杖注入。",
-      "storage": "資料範圍：僅讀取/更新 Cursor 驗證工作階段相關項目；不會上傳任何金鑰/權杖。"
+      "title": "Grok Build 帳號指南（點擊展開/收合）",
+      "desc": "透過從本機 Grok Build 安裝匯入或貼上 JWT 權杖來管理 Grok Build 帳號。資料僅在本機處理。",
+      "reason": "權限範圍：讀取 Grok Build 本機驗證儲存以進行帳號匯入和權杖注入。",
+      "storage": "資料範圍：僅讀取/更新 Grok Build 驗證工作階段相關項目；不會上傳任何金鑰/權杖。"
     },
     "oauth": {
-      "desc": "點擊下方按鈕，在瀏覽器中完成 Cursor 授權登入。"
+      "desc": "點擊下方按鈕，在瀏覽器中完成 Grok Build 授權登入。"
     },
     "filters": {
       "quotaFailed": "配額查詢失敗 ({{count}})",
@@ -9123,7 +9150,7 @@
       "cliCheckFailed": "無法偵測 CodeBuddy CLI。",
       "accountMissing": "找不到已儲存的帳號。",
       "accountUnreadable": "無法讀取已儲存的帳號。",
-      "credentialMissing": "此帳號沒有存取權杖，請在 CodeBuddy 或 CodeBuddy CN 重新授權。",
+      "credentialMissing": "此帳號沒有存取權杖，請在 CodeBuddy 或 WorkBuddy Code CN 重新授權。",
       "workingDirInvalid": "請選擇現有的工作目錄。",
       "nameRequired": "請輸入執行個體名稱。",
       "instanceMissing": "找不到此執行個體。",
@@ -9141,25 +9168,25 @@
     "followDisabled": "終端跟隨未開啟"
   },
   "codebuddyCn": {
-    "title": "CodeBuddy CN 帳號管理",
-    "noAccounts": "暫無 CodeBuddy CN 帳號",
-    "addAccount": "新增 CodeBuddy CN 帳號",
-    "search": "搜尋 CodeBuddy CN 帳號...",
-    "oauthDesc": "點擊下方按鈕將在瀏覽器中開啟 CodeBuddy CN 授權頁面。",
-    "tokenDesc": "貼上 CodeBuddy CN 的 access token：",
+    "title": "WorkBuddy Code CN 帳號管理",
+    "noAccounts": "暫無 WorkBuddy Code CN 帳號",
+    "addAccount": "新增 WorkBuddy Code CN 帳號",
+    "search": "搜尋 WorkBuddy Code CN 帳號...",
+    "oauthDesc": "點擊下方按鈕將在瀏覽器中開啟 WorkBuddy Code CN 授權頁面。",
+    "tokenDesc": "貼上 WorkBuddy Code CN 的 access token：",
     "flowNotice": {
-      "title": "CodeBuddy CN 帳號管理說明（點擊展開/收起）",
-      "desc": "切換帳號需讀取 CodeBuddy CN 本地認證儲存並呼叫系統憑證服務進行解密與重新加密，資料僅在本地處理。",
-      "permission": "權限範圍：讀取 CodeBuddy CN 認證資料庫（state.vscdb），呼叫系統憑證能力（macOS Keychain / Windows DPAPI / Linux Secret Service）進行解密與回寫。",
+      "title": "WorkBuddy Code CN 帳號管理說明（點擊展開/收起）",
+      "desc": "切換帳號需讀取 WorkBuddy Code CN 本地認證儲存並呼叫系統憑證服務進行解密與重新加密，資料僅在本地處理。",
+      "permission": "權限範圍：讀取 WorkBuddy Code CN 認證資料庫（state.vscdb），呼叫系統憑證能力（macOS Keychain / Windows DPAPI / Linux Secret Service）進行解密與回寫。",
       "network": "登入、更新授權及查詢額度時，會將必要的帳號權杖傳送至 copilot.tencent.com 或 codebuddy.cn。掃碼登入也會連線至微信服務。登入檔案和系統金鑰保留在本機。"
     },
     "import": {
-      "localDesc": "支援從本機 CodeBuddy CN 用戶端或 JSON 檔案匯入帳號資料。",
-      "localClient": "從本機 CodeBuddy CN 匯入"
+      "localDesc": "支援從本機 WorkBuddy Code CN 用戶端或 JSON 檔案匯入帳號資料。",
+      "localClient": "從本機 WorkBuddy Code CN 匯入"
     },
     "instances": {
       "unsupported": {
-        "descPlatform": "CodeBuddy CN 多執行個體僅在 macOS、Windows 和 Linux 上支援。"
+        "descPlatform": "WorkBuddy Code CN 多執行個體僅在 macOS、Windows 和 Linux 上支援。"
       }
     },
     "syncFailed": "同步失敗：{{error}}",
@@ -10154,6 +10181,7 @@
     }
   },
   "grok": {
+    "cursorSession": "Cursor 登入由 Grok CLI 管理。請在 CLI 查看額度或重新登入。",
     "emptyBillingQuota": "Grok 帳單介面未傳回額度資料，請稍後再試。",
     "search": "搜尋 Grok CLI 帳號...",
     "flowNotice": {
@@ -11562,9 +11590,9 @@
       "revokeNotice": "使用此金鑰的新請求將遭拒絕，其他閘道金鑰不受影響。"
     },
     "ssh": {
-      "description": "切換 Antigravity 帳號時，自動同步到已選取且已連線的 SSH 主機。",
+      "description": "切換帳號時只同步已選取且已連線的 Linux x64 主機。",
       "configured": "已設定 {{count}} 台 SSH 主機",
-      "modalHint": "選擇要跟隨 Antigravity 自動切換帳號的 SSH 主機。",
+      "modalHint": "選取使用 Antigravity 的 Linux x64 主機。VS Code Remote-SSH 須在遠端視窗另行登入。",
       "hosts": "SSH 主機",
       "selected": "已選取 {{count}} 台",
       "noHosts": "找不到已連線的 Antigravity SSH 主機。",
@@ -11958,6 +11986,7 @@
     "enterEnv": "進入環境",
     "testing": "測試中...",
     "testConn": "測連",
+    "windowsShell": "已連線至 {{system}}。Antigravity 無法自動同步 Windows 上的 VS Code Remote-SSH 登入。請在遠端擴充功能中另行登入。",
     "connectionOk": "連線成功",
     "saved": "SSH 伺服器設定已儲存",
     "deleted": "已刪除 SSH 伺服器",

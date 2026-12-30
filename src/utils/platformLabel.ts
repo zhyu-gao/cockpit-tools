@@ -24,13 +24,13 @@ export function getPlatformLabel(platformId: PlatformId, _t: TFunction): string 
     case 'kiro':
       return 'Kiro';
     case 'cursor':
-      return 'Cursor';
+      return _t('nav.cursor', 'Grok Build');
     case 'grok':
       return 'Grok CLI';
     case 'codebuddy':
       return 'CodeBuddy';
     case 'codebuddy_cn':
-      return _t('nav.codebuddyCn', 'CodeBuddy CN');
+      return _t('nav.codebuddyCn', 'WorkBuddy Code CN');
     case 'qoder_cn':
       return _t('nav.qoderCn', 'Qoder CN');
     case 'qoder':
@@ -50,7 +50,7 @@ export function getPlatformLabel(platformId: PlatformId, _t: TFunction): string 
     case 'trae_solo_cn':
       return _t('nav.traeSoloCn', 'TraeWork CN');
     case 'workbuddy':
-      return 'WorkBuddy';
+      return _t('nav.workbuddy', 'WorkBuddy');
     case 'workbuddy_ai':
       return _t('nav.workbuddyAi');
     case 'minimaxcode':
